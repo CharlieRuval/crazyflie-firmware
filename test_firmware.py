@@ -92,6 +92,45 @@ def c_host_suite(directory, config, timeout, name):
     )
 
 
+def arm_mode1_suite(directory, build, timeout, profile):
+    log = directory / "arm-mode1.log"
+    command = [
+        str(ROOT / ".pixi/envs/default/bin/arm-none-eabi-nm"),
+        "-S", "--defined-only", str(build / "cf2.elf"),
+    ]
+    execution = run(command, log, timeout)
+    if execution.get("exit_code") != 0 or execution["timed_out"]:
+        return result("failed", **execution)
+    symbols = {
+        name: int(size, 16)
+        for size, name in re.findall(
+            r"^[0-9a-f]+ ([0-9a-f]+) \w (\w+)$", log.read_text(), re.MULTILINE,
+        )
+    }
+    map_path = build / "cf2.map"
+    if not map_path.is_file():
+        return result("failed", reason="No hay MAP de cf2", **execution)
+    mapped = set(re.findall(
+        r"^\s*0x[0-9a-f]+\s+(\w+)\s*$", map_path.read_text(), re.MULTILINE,
+    ))
+    contract = {
+        "liteMode1Init", "liteMode1Begin", "liteMode1Align", "liteMode1Receive",
+        "liteMode1Arm", "liteMode1Read", "liteMode1SelfTest",
+    }
+    diagnostics = {"estimatorKalmanCopiedDiagnostic", "liteMode1DiagnosticWord", "liteObservation"}
+    original = {"controllerPid", "estimatorKalman", "supervisorAreMotorsAllowedToRun", "motorsStop"}
+    if profile == "lite":
+        passed = contract <= mapped and (contract | diagnostics) <= symbols.keys()
+    else:
+        passed = not (contract | diagnostics) & (symbols.keys() | mapped)
+    passed = passed and original <= symbols.keys()
+    return result(
+        "passed" if passed else "failed", tests_run=1, map=str(map_path),
+        contract_text_bytes=sum(symbols.get(name, 0) for name in contract),
+        **execution,
+    )
+
+
 def official_suites(directory, timeout, include_host=False, profile='original'):
     log = directory / "official.log"
     command = [str(ROOT / "tools/build/lite-baseline"), "cf2", "--tests"]
@@ -125,6 +164,10 @@ def official_suites(directory, timeout, include_host=False, profile='original'):
         and all(region in metrics for region in ("flash", "ram", "ccm"))
     )
     suites = {"build_cf2": result("passed" if build_ok else "failed", metrics=metrics)}
+    if artifacts and build_ok:
+        suites["arm_mode1"] = arm_mode1_suite(directory, artifacts / "build", timeout, profile)
+    else:
+        suites["arm_mode1"] = result("not_run", reason="No hay compilación ARM para inspeccionar")
     statuses = re.search(r"^unit=(\d+) python=(\d+)$", text, re.MULTILINE)
     for index, (key, name, summary) in enumerate((
         ("official_c", "unit.log", r"^Passed: (\d+) tests"),
@@ -183,7 +226,7 @@ def main():
     directory = Path(tempfile.mkdtemp(prefix="test-run.", dir=CACHE))
     suites = {
         name: result("not_run", reason="Suite no seleccionada") for name in (
-            "simulated", "python_position", "python_mode1", "build_cf2", "official_c", "official_python",
+            "simulated", "python_position", "python_mode1", "build_cf2", "arm_mode1", "official_c", "official_python",
             "official_runner", "c_safety", "c_localization", "c_mode1", "c_mode1_contract",
         )
     }
@@ -208,7 +251,7 @@ def main():
 
     required = {
         "simulated": ("simulated", "python_position", "python_mode1"),
-        "official": ("build_cf2", "official_c", "official_python", "official_runner"),
+        "official": ("build_cf2", "arm_mode1", "official_c", "official_python", "official_runner"),
     }
     selected = (*required["simulated"], *required["official"], "c_safety", "c_localization", "c_mode1", "c_mode1_contract") if args.suite == "all" else required[args.suite]
     passed = not interrupted and all(suites[name]["status"] == "passed" for name in selected)

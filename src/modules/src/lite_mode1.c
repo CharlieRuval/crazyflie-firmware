@@ -1,4 +1,4 @@
-#include "mode1.h"
+#include "lite_mode1.h"
 
 #include <float.h>
 #include <math.h>
@@ -140,4 +140,14 @@ bool liteMode1Read(LiteMode1 *state, LiteMode1Input input, LiteWorldVelocity *ou
   const bool allowed = supervise(state, input) && state->armed;
   *output = allowed ? state->pending : (LiteWorldVelocity){0};
   return allowed;
+}
+
+uint32_t liteMode1DiagnosticWord(uint32_t now_ms, uint32_t prediction_ms,
+                                 bool predicted, bool in_bounds, bool supervisor_ok)
+{
+  const uint32_t noAge = UINT32_MAX >> 3;
+  const uint32_t age = now_ms - prediction_ms;
+  const uint32_t encodedAge = predicted && age < noAge ? age : noAge;
+  return (encodedAge << 3) | (predicted ? 1u : 0u) |
+         (predicted && in_bounds ? 2u : 0u) | (supervisor_ok ? 4u : 0u);
 }

@@ -110,6 +110,10 @@ static SemaphoreHandle_t runTaskSemaphore;
 // Mutex to protect data that is shared between the task and
 // functions called by the stabilizer loop
 static SemaphoreHandle_t dataMutex;
+#ifdef CONFIG_LITE_MODE1_DIAGNOSTICS
+static KalmanDiagnosticSample publishedDiagnostic;
+static KalmanDiagnosticSample copiedDiagnostic;
+#endif
 static StaticSemaphore_t dataMutexBuffer;
 
 
@@ -218,6 +222,9 @@ static void kalmanTask(void* parameters) {
 
   uint32_t nowMs = T2M(xTaskGetTickCount());
   uint32_t nextPredictionMs = nowMs;
+#ifdef CONFIG_LITE_MODE1_DIAGNOSTICS
+  KalmanDiagnosticSample diagnostic = {0};
+#endif
 
   rateSupervisorInit(&rateSupervisorContext, nowMs, ONE_SECOND, PREDICT_RATE - 1, PREDICT_RATE + 1, 1);
 
@@ -228,6 +235,9 @@ static void kalmanTask(void* parameters) {
     if (resetEstimation) {
       estimatorKalmanInit();
       resetEstimation = false;
+#ifdef CONFIG_LITE_MODE1_DIAGNOSTICS
+      diagnostic = (KalmanDiagnosticSample){0};
+#endif
     }
 
     #ifdef CONFIG_ESTIMATOR_KALMAN_GENERAL_PURPOSE
@@ -247,6 +257,10 @@ static void kalmanTask(void* parameters) {
 
       kalmanCorePredict(&coreData, &coreParams, &accSubSampler.subSample, &gyroSubSampler.subSample, nowMs, quadIsFlying);
       nextPredictionMs = nowMs + PREDICTION_UPDATE_INTERVAL_MS;
+#ifdef CONFIG_LITE_MODE1_DIAGNOSTICS
+      diagnostic.predictionMs = nowMs;
+      diagnostic.predicted = true;
+#endif
 
       STATS_CNT_RATE_EVENT(&predictionCounter);
 
@@ -265,7 +279,8 @@ static void kalmanTask(void* parameters) {
       STATS_CNT_RATE_EVENT(&finalizeCounter);
     }
 
-    if (! kalmanSupervisorIsStateWithinBounds(&coreData)) {
+    const bool inBounds = kalmanSupervisorIsStateWithinBounds(&coreData);
+    if (!inBounds) {
       resetEstimation = true;
 
       if (nowMs > warningBlockTimeMs) {
@@ -280,6 +295,10 @@ static void kalmanTask(void* parameters) {
      */
     xSemaphoreTake(dataMutex, portMAX_DELAY);
     kalmanCoreExternalizeState(&coreData, &taskEstimatorState, &accLatest);
+#ifdef CONFIG_LITE_MODE1_DIAGNOSTICS
+    diagnostic.inBounds = inBounds;
+    publishedDiagnostic = diagnostic;
+#endif
     xSemaphoreGive(dataMutex);
 
     STATS_CNT_RATE_EVENT(&updateCounter);
@@ -293,10 +312,20 @@ void estimatorKalman(state_t *state, const stabilizerStep_t stabilizerStep) {
 
   // Copy the latest state, calculated by the task
   memcpy(state, &taskEstimatorState, sizeof(state_t));
+#ifdef CONFIG_LITE_MODE1_DIAGNOSTICS
+  copiedDiagnostic = publishedDiagnostic;
+#endif
   xSemaphoreGive(dataMutex);
 
   xSemaphoreGive(runTaskSemaphore);
 }
+
+#ifdef CONFIG_LITE_MODE1_DIAGNOSTICS
+KalmanDiagnosticSample estimatorKalmanCopiedDiagnostic(void)
+{
+  return copiedDiagnostic;
+}
+#endif
 
 static void updatePositionMeasurement(positionMeasurement_t* position)
 {

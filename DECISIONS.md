@@ -63,3 +63,7 @@ Las velocidades lineales se expresan en m/s y el yaw en rad/s sobre un marco glo
 ## Interfaz de modo 1 ejecutable en anfitrión
 
 Se concretan la confirmación explícita del rumbo, el requisito de EKF válido y reciente, el orden por sesión y secuencia, la frescura desde captura y la recuperación sin rearmado automático. Para el banco se elige un buzón binario privado con reloj compartido y una máquina de estado C enlazada solo en anfitrión. Los 3° y 2° siguen siendo valores exploratorios. Quedan por validar el transporte real, el presupuesto de reloj y latencia, la convergencia del EKF y la medición de deriva. [Contrato](docs/lite/INTERFACES.md)
+
+## Integración ARM de solo diagnóstico
+
+La implementación del contrato pasa a Kbuild con una opción exclusiva del perfil Lite. Se comparte código fuente con el anfitrión. En ARM, una autoprueba usa datos sintéticos y una salida local, mientras que el estabilizador publica de forma pasiva una observación coherente con la copia del EKF y el permiso del mismo ciclo. La propuesta CRTP de 29 bytes requiere acordar negociación, semántica de sesión y reinicio, incertidumbre de reloj y evidencia de salud del EKF. [Arquitectura](docs/lite/ARCHITECTURE.md) · [Interfaces](docs/lite/INTERFACES.md)

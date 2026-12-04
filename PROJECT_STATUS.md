@@ -93,6 +93,12 @@
 - El banco enlaza el contrato con el decoder, el PID y el supervisor originales en una prueba con entradas sintéticas y salida en memoria. El contrato queda fuera del objetivo ARM. [Arquitectura](docs/lite/ARCHITECTURE.md)
 - Pasaron 619 comprobaciones en Lite y 749 en el perfil original, con las 43 regresiones C de seguridad en ambos. El binario y las reservas de memoria se mantuvieron en ambos perfiles. [Pruebas](docs/lite/TESTING.md) · [Recursos](docs/lite/OPTIMIZATION.md)
 
+## Diagnóstico de modo 1 en ARM
+
+- El perfil Lite incluye el contrato C compartido y una autoprueba sintética en `stabilizerTest()`. El firmware publica la copia diagnóstica del EKF y la decisión original del supervisor en una observación de solo lectura. Sin receptor CRTP nuevo, el contrato de diagnóstico está aislado del camino de control. [Arquitectura](docs/lite/ARCHITECTURE.md) · [Seguridad](docs/lite/SAFETY.md)
+- La propuesta de transporte cabe en una trama CRTP de 29 bytes. La negociación, las cotas de reloj y latencia, y la validación del EKF y del rumbo quedan pendientes. [Interfaces](docs/lite/INTERFACES.md)
+- El banco y la auditoría estática suman 623 comprobaciones en Lite y 753 en la referencia completa. Lite añade 1 732 B de binario y Flash, 16 B de RAM principal y 0 B de CCM. [Pruebas](docs/lite/TESTING.md) · [Recursos](docs/lite/OPTIMIZATION.md)
+
 ## Pendientes
 
 - Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), incluidos los plazos operativos y la validación futura de los demás decodificadores.

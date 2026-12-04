@@ -71,3 +71,14 @@ void estimatorKalmanGetEstimatedPos(point_t* pos);
  * Copies 9 floats representing the current state rotation matrix
  */
 void estimatorKalmanGetEstimatedRot(float * rotationMatrix);
+
+#ifdef CONFIG_LITE_MODE1_DIAGNOSTICS
+typedef struct {
+  uint32_t predictionMs;
+  bool predicted;
+  bool inBounds;
+} KalmanDiagnosticSample;
+
+// Call from the stabilizer task after estimatorKalman copies its state.
+KalmanDiagnosticSample estimatorKalmanCopiedDiagnostic(void);
+#endif

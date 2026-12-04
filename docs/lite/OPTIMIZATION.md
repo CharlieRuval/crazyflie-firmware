@@ -192,7 +192,7 @@ El heap es una reserva y su tamaño no indica consumo máximo. Antes de proponer
 
 El impacto de la ampliación del banco es de **0 B** en las cuatro métricas de los dos perfiles frente a la fase anterior. Se reconfirmó en el ELF Lite la presencia de PID, EKF, CRTP, recepción de posición, adquisición de sensores, supervisor y parada de motores. Sigue pendiente medir la carga de CPU en ejecución. [Resultados de las suites](TESTING.md)
 
-## Contrato de modo 1 en anfitrión
+## Contrato de modo 1 en anfitrión antes del enlace ARM
 
 El nuevo receptor C y el buzón Python se ejecutan en anfitrión. La inspección del ELF ARM comprueba que los símbolos `liteMode1*` quedan fuera del firmware, que conserva PID, EKF, supervisor y parada. El inventario de RAM continúa priorizando el heap de **30 000 B**, los buffers de sesgo de giroscopio (**6 188 B** y **3 116 B**) y el buffer del flasher de deck ESP (**4 026 B**). En CCM, las reservas destacadas siguen siendo la pila de temporizadores de FreeRTOS (**2 400 B**), `logOps` (**2 048 B**) y la pila de Kalman (**1 800 B**).
 
@@ -204,3 +204,16 @@ Para decidir el dimensionamiento durante ejecución real, medir primero el míni
 | `original` | 310 880 | 310 424 | 102 804 | 55 640 |
 
 El impacto medido respecto a la fase anterior es **0 B** en las cuatro métricas y en ambos perfiles. Estas cifras corresponden al firmware ARM con el contrato aún aislado. La huella futura de integrarlo y la carga de CPU durante ejecución siguen pendientes.
+
+## Huella de la integración diagnóstica ARM
+
+| Perfil | Binario (B) | Flash (B) | RAM principal (B) | CCM (B) |
+|---|---:|---:|---:|---:|
+| `lite` anterior | 187 032 | 186 576 | 76 856 | 38 176 |
+| `lite` con diagnóstico | 188 764 | 188 308 | 76 872 | 38 176 |
+| `original` | 310 880 | 310 424 | 102 804 | 55 640 |
+| Diferencia de Lite | **+1 732** | **+1 732** | **+16** | **0** |
+
+En el ELF Lite, las funciones del contrato y su autoprueba ocupan **1 208 B** de código. La función que empaqueta la observación ocupa **44 B** y el acceso a la copia de Kalman, **20 B**. El MAP confirma que las entradas de texto del contrato están en el área enlazada y que la sección independiente de `liteMode1Disarm` queda descartada, con su lógica incorporada en sus llamadas. El ELF ubica en RAM las dos copias diagnósticas de 8 B y la observación de 4 B. El incremento neto de secciones es de 16 B debido a la disposición y el relleno de enlace. El aumento total de Flash incluye el código añadido a las tareas originales, los datos de la autoprueba, la entrada de log y los ajustes de enlace. Las cifras de símbolos describen el código directo y el total de secciones describe el coste real del perfil.
+
+No cambian las reservas de heap, pilas, buffers o colas. El contrato se comparte entre ARM y anfitrión, con lo que se evita mantener dos validadores. Para trabajo posterior, medir el coste de copiar bajo mutex, publicar la observación y ejecutar el chequeo de arranque, además de los picos de pilas y CPU previstos. Frente a la referencia histórica, la reducción queda en 39,12 % de binario, 39,18 % de Flash, 25,20 % de RAM principal y 31,39 % de CCM. Se supera el objetivo orientativo del 20 % para el binario. RAM principal y CCM siguen por debajo de sus objetivos del 40 %.

@@ -1,4 +1,4 @@
-#include "mode1.h"
+#include "lite_mode1.h"
 #include "mode1_frame_fixture.h"
 
 #include <math.h>
@@ -56,6 +56,12 @@ static void nextFrame(uint8_t *frame)
 int main(void)
 {
   uint8_t frame[sizeof(mode1FrameFixture)];
+  CHECK("arm_startup_selftest", liteMode1SelfTest());
+  CHECK("diagnostic_reports_missing_prediction_without_claiming_bounds",
+        liteMode1DiagnosticWord(30, 0, false, true, true) == (UINT32_MAX & ~3u));
+  CHECK("diagnostic_uses_wrap_safe_age_and_keeps_supervisor_bit_independent",
+        liteMode1DiagnosticWord(1, UINT32_MAX, true, true, false) == (2u << 3 | 3u) &&
+        liteMode1DiagnosticWord(1, UINT32_MAX, true, false, true) == (2u << 3 | 5u));
   CHECK("invalid_policy_fail_closed",
         !liteMode1Init(&state, (LiteMode1Policy){100, 50, INFINITY, 4}) &&
         !liteMode1Begin(&state, 7));

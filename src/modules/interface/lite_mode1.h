@@ -1,5 +1,5 @@
-#ifndef LITE_HOST_MODE1_H
-#define LITE_HOST_MODE1_H
+#ifndef LITE_MODE1_H
+#define LITE_MODE1_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -43,5 +43,9 @@ bool liteMode1Receive(LiteMode1 *state, LiteMode1Input input, const uint8_t *fra
 bool liteMode1Arm(LiteMode1 *state, LiteMode1Input input);
 void liteMode1Disarm(LiteMode1 *state);
 bool liteMode1Read(LiteMode1 *state, LiteMode1Input input, LiteWorldVelocity *output);
+
+bool liteMode1SelfTest(void);
+uint32_t liteMode1DiagnosticWord(uint32_t now_ms, uint32_t prediction_ms,
+                                 bool predicted, bool in_bounds, bool supervisor_ok);
 
 #endif

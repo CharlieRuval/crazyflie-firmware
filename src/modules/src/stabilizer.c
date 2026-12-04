@@ -51,6 +51,10 @@
 #include "supervisor.h"
 
 #include "estimator.h"
+#ifdef CONFIG_LITE_MODE1_DIAGNOSTICS
+#include "estimator_kalman.h"
+#include "lite_mode1.h"
+#endif
 #include "usddeck.h"
 #include "quatcompress.h"
 #include "statsCnt.h"
@@ -58,6 +62,14 @@
 #include "rateSupervisor.h"
 
 static bool isInit;
+#ifdef CONFIG_LITE_MODE1_DIAGNOSTICS
+// A single aligned word keeps age and flags from the same observation.
+static uint32_t liteObservation = UINT32_MAX & ~7u;
+
+LOG_GROUP_START(liteDiag)
+LOG_ADD(LOG_UINT32, observation, &liteObservation)
+LOG_GROUP_STOP(liteDiag)
+#endif
 
 static uint32_t inToOutLatency;
 
@@ -203,6 +215,9 @@ bool stabilizerTest(void)
   pass &= powerDistributionTest();
   pass &= motorsTest();
   pass &= collisionAvoidanceTest();
+#ifdef CONFIG_LITE_MODE1_DIAGNOSTICS
+  pass &= liteMode1SelfTest();
+#endif
 
   return pass;
 }
@@ -361,7 +376,8 @@ static void stabilizerTask(void* param)
 
       // Critical for safety, be careful if you modify this code!
       // The supervisor will already set thrust to 0 in the setpoint if needed, but to be extra sure prevent motors from running.
-      if (supervisorAreMotorsAllowedToRun()) {
+      const bool motorsAllowed = supervisorAreMotorsAllowedToRun();
+      if (motorsAllowed) {
         controlMotors(&control);
 #ifdef CONFIG_MOTORS_ESC_PROTOCOL_DSHOT
         motorsBurstDshot();
@@ -369,6 +385,13 @@ static void stabilizerTask(void* param)
       } else {
         motorsStop();
       }
+
+#ifdef CONFIG_LITE_MODE1_DIAGNOSTICS
+      const KalmanDiagnosticSample sample = estimatorType == StateEstimatorTypeKalman
+          ? estimatorKalmanCopiedDiagnostic() : (KalmanDiagnosticSample){0};
+      liteObservation = liteMode1DiagnosticWord(T2M(xTaskGetTickCount()), sample.predictionMs,
+                                                sample.predicted, sample.inBounds, motorsAllowed);
+#endif
 
       // Compute compressed log formats
       compressState();

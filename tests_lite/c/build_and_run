@@ -44,7 +44,7 @@ mode1)
         profile_sources+=(src/modules/src/controller/controller.c)
     fi
     gcc "${flags[@]}" -Isrc/modules/src/controller -Isrc/modules/interface/controller \
-        -I"$dsp/Include" -Itools/lite tools/lite/mode1.c \
+        -I"$dsp/Include" src/modules/src/lite_mode1.c \
         tests_lite/c/host_assert.c tests_lite/c/mode1_decoder_fixture.c \
         tests_lite/c/mode1_regression.c tests_lite/c/supervisor_fixture.c \
         "${profile_sources[@]}" src/modules/src/controller/{attitude_pid_controller,position_controller_pid}.c \
@@ -53,8 +53,8 @@ mode1)
     ;;
 
 mode1_contract)
-    gcc -std=c11 -O2 -Wall -Wextra -Werror -Itools/lite \
-        tools/lite/mode1.c tests_lite/c/mode1_contract.c -lm -o "$output/mode1_contract"
+    gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc/modules/interface \
+        src/modules/src/lite_mode1.c src/modules/src/lite_mode1_selftest.c tests_lite/c/mode1_contract.c -lm -o "$output/mode1_contract"
     "$output/mode1_contract"
     ;;
 *)

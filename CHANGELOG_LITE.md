@@ -54,3 +54,8 @@
 
 - Añadidos el buzón Python de consignas SI y el validador C aislado de sesión, secuencia, frescura y autoridad simulada.
 - Ampliado el banco con regresiones de compatibilidad binaria, inhibición y recuperación sin rearmado automático. [Pruebas](docs/lite/TESTING.md)
+
+## Diagnóstico de modo 1 en ARM
+
+- Incorporado el contrato C compartido al perfil Lite junto con una autoprueba de arranque y diagnóstico pasivo de EKF y supervisor.
+- Añadida una auditoría de ELF/MAP y ampliado el banco de anfitrión. El contrato carece de receptor CRTP y de salida hacia el control del firmware. [Pruebas](docs/lite/TESTING.md)

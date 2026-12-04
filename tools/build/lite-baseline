@@ -82,7 +82,7 @@ if [[ "$profile" != original ]]; then
         sin-loco|xyz) fragments=("$config_dir/$profile.conf") ;;
         pid-ekf) fragments=("$config_dir"/{xyz,pid,ekf}.conf) ;;
         pid-ekf-decks) fragments=("$config_dir"/{xyz,pid,ekf,decks}.conf) ;;
-        lite) fragments=("$config_dir"/{xyz,pid,ekf,decks,sin-hlc}.conf) ;;
+        lite) fragments=("$config_dir"/{xyz,pid,ekf,decks,sin-hlc,mode1-diagnostics}.conf) ;;
         *) fragments=("$config_dir/xyz.conf" "$config_dir/$profile.conf") ;;
     esac
     "$pixi" run --locked bash scripts/kconfig/merge_config.sh -m -O "$out" "$out/.config" "${fragments[@]}" \

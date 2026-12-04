@@ -164,3 +164,16 @@ Dos casos adicionales en `c_mode1` recorren la referencia desde el contrato C ha
 |---|---:|---:|---:|---:|---:|
 | `lite` | 581 | 4 | 32 | 2 | **619** |
 | `original` | 711 | 4 | 32 | 2 | **749** |
+
+## Contrato compartido y auditoría ARM
+
+`c_mode1_contract` compila en anfitrión la misma implementación que Kbuild y ejecuta la autoprueba de arranque con entradas sintéticas. También comprueba la palabra de diagnóstico con predicción ausente, cruce del contador y permiso del supervisor independiente. `c_mode1` mantiene las pruebas del contrato con el PID y el supervisor originales y salidas simuladas. El empaquetado del diagnóstico y la autoprueba se ejecutaron en anfitrión. La ejecución en STM32 y el comportamiento temporal de sus tareas quedan pendientes.
+
+`arm_mode1` comprueba en el ELF y MAP que el contrato queda enlazado en Lite y ausente en el perfil completo. También comprueba la conservación de PID, EKF, supervisor y parada. La compilación ARM y la inspección de artefactos son comprobaciones estáticas. El conjunto físico figura como `not_run`.
+
+| Perfil | Conservadas | Nuevas en C | Auditoría ELF/MAP | Total |
+|---|---:|---:|---:|---:|
+| `lite` | 619 | 3 | 1 | **623** |
+| `original` | 749 | 3 | 1 | **753** |
+
+En ambos perfiles se conservan las 43 regresiones de seguridad. Las exclusiones oficiales de Lighthouse y Loco de Lite siguen siendo las mismas. En el desensamblado Lite se comprobó la llamada de `stabilizerTest` a `liteMode1SelfTest`. El banco de software confirma el orden de las transiciones y la prioridad del supervisor, y la ejecución del camino de arranque en el microcontrolador sigue sin probarse.

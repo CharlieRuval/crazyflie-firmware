@@ -1,7 +1,7 @@
 /* The controller output remains in memory. This test never links a motor driver. */
 #include <stdio.h>
 #include "autoconf.h"
-#include "mode1.h"
+#include "lite_mode1.h"
 #include "mode1_frame_fixture.h"
 #include "controller_pid.c"
 #include "controller.h"

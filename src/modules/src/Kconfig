@@ -59,6 +59,13 @@ config LITE_PID_ONLY
     help
         Retain the PID controller and omit the alternative flight controllers.
 
+config LITE_MODE1_DIAGNOSTICS
+    bool "Build the Lite mode 1 contract and read-only diagnostics"
+    depends on LITE_PID_ONLY && LITE_EKF_ONLY
+    help
+        Exercise the isolated contract during the existing startup tests
+        and publish read-only diagnostics. Adds no command or motor path.
+
 config ESTIMATOR_KALMAN_ENABLE
     bool "Enable Kalman Estimator"
     default y
