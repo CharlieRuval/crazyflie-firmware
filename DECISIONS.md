@@ -20,6 +20,12 @@ Se conserva el lock de Bitcraze para compilar y se añade un entorno bloqueado p
 
 Crazyflie Lite se destina a Crazyflie 2.1 con control desde Python mediante Crazyradio 2.0. El producto ofrecerá tres modos de vuelo y una interfaz de posición externa independiente del modo y del proveedor.
 
-## Propuestas pendientes de aprobación
+## Decisiones técnicas aprobadas
 
-Reutilizar EKF, PID y supervisión originales. Mantener el PID en cascada para velocidad y adaptar el lazo de tasas para yaw corporal directo. Usar magnitudes adimensionales de mando para colectivo y motores, con límites y escala de salida por aprobar. La política inicial propuesta exige armado explícito y cambio de modo desarmado. El [plan de implementación](docs/lite/IMPLEMENTATION_PLAN.md) recoge las decisiones pendientes sobre marcos, estimación, protocolo, plazos de seguridad y recorte de módulos.
+- Colectivo del modo 2 y mandos individuales del modo 3 normalizados de 0 a 1. Los mandos de motores representan actuación. La calibración de fuerza queda fuera de este contrato.
+- Conservar el EKF y el PID originales. Reutilizar CRTP y mantener la compatibilidad cuando sea posible.
+- Permitir cambios de modo exclusivamente desarmado y mantener la independencia del sistema externo de posicionamiento.
+
+## Decisiones pendientes
+
+El [plan de implementación](docs/lite/IMPLEMENTATION_PLAN.md) enumera los puntos pendientes sobre signos por eje, inicialización de rumbo, protocolo, autorización de actuación, plazos de seguridad, límites operativos y recorte de módulos. Los plazos y rangos auxiliares del [modelo de pruebas](docs/lite/TESTING.md) son valores de prueba y no forman parte del contrato de vuelo.

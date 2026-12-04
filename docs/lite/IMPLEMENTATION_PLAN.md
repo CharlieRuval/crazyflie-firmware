@@ -3,7 +3,7 @@
 | Fase propuesta | Trabajo | Criterio de paso |
 |---|---|---|
 | 0. Contrato y riesgos | Aprobar convenciones, interfaces, política de fallos y alcance de la primera implementación. Revisar las dependencias de arranque, armado, supervisor y driver. | Decisiones registradas y casos de prueba trazables a [Requisitos](REQUIREMENTS.md) y [Seguridad](SAFETY.md). |
-| 1. Infraestructura de software | Incorporar `test_firmware.py`, ejecutar las suites originales y preparar transporte simulado, reloj inyectable y salida de motores simulada. Añadir selector exclusivo, validación de sesión y telemetría de rechazos antes de conceder autoridad de actuación. | Fuzz de entradas y pruebas de transiciones, watchdogs y parada pasan. Una consigna de otra sesión o modo nunca llega al actuador simulado. |
+| 1. Infraestructura de software | Usar el [banco de pruebas implementado](TESTING.md) y sus dobles. Integrar más adelante el selector, la validación de sesión y la telemetría de rechazos en el firmware antes de conceder autoridad de actuación. | Fuzz de entradas y pruebas de transiciones, watchdogs y parada pasan. Una consigna de otra sesión o modo nunca llega al actuador simulado. |
 | 2. Posición y velocidad global | Reutilizar la ruta CRTP de localización, adaptar la validación del flujo y usar EKF y PID en cascada. Alimentar el estimador con trayectorias sintéticas y registros reproducidos. | Posición, velocidad, rumbo y frescura se verifican bajo ruido, latencia, pérdidas y cambios de marco. La respuesta se compara con el PID original en software. |
 | 3. Tasas corporales | Introducir el adaptador de tasas y la entrada de colectivo, reutilizando el PID de tasas y la mezcla. Confirmar las convenciones por eje y la reacción a saturación. | Tasas positivas y negativas verificadas, yaw corporal independiente del objetivo de rumbo y límites de colectivo respetados con todas las combinaciones probadas. |
 | 4. Motores individuales | Añadir el camino de salida atómico, gobernado por el supervisor. Revisar rutas heredadas de sobrescritura, compensación e idle. | Pruebas de mapeo, independencia de canales, valores límite y precedencia de parada pasan con órdenes no nulas, jitter y cambio de modo. |
@@ -12,10 +12,10 @@
 
 ## Decisiones para aprobar antes de implementar
 
-1. **Marcos y unidades.** Aprobar el convenio dextrógiro propuesto, la semántica de yaw en cada modo, el colectivo normalizado y el punto de aplicación y los límites de los mandos de motor.
-2. **Estimación.** Aprobar EKF inicial, política de inicialización de rumbo, marco y recalibración. Definir calidad y frecuencia mínimas de la posición, demora tolerada y condiciones de recuperación.
+1. **Marcos y unidades.** Confirmar el convenio dextrógiro, los signos y la semántica de yaw de cada modo, así como el punto de aplicación, la relación con compensación y los límites operativos del colectivo y los mandos de motor.
+2. **Estimación.** Con EKF aprobado, definir inicialización de rumbo, marco y recalibración. Definir calidad y frecuencia mínimas de la posición, demora tolerada y condiciones de recuperación.
 3. **Protocolo.** Elegir versiones, canales o tipos CRTP, esquema de sesión y secuencia, control de autoridad, versión de `cflib` y política de compatibilidad para paquetes heredados sin timestamp.
-4. **Operación segura.** Aprobar armado explícito y transiciones inicialmente desarmadas. Fijar por modo frecuencia de mando, límites, plazo de detección y respuesta ante pérdida. Definir en qué entornos puede usarse el modo 3 y cómo se autorizaría un ensayo físico.
+4. **Operación segura.** Definir el armado explícito y su interacción con el supervisor. Se ha aprobado limitar las transiciones al estado desarmado. Fijar por modo frecuencia de mando, límites, plazo de detección y respuesta ante pérdida. Definir en qué entornos puede usarse el modo 3 y cómo se autorizaría un ensayo físico.
 5. **Recorte posterior.** Decidir compatibilidad con client oficial, Log/Param, servicios de diagnóstico, decks y evitación de colisiones tras auditar sus dependencias.
 
-Las pruebas de software preceden a cualquier actuación real. Durante esta tarea solo se validan la documentación, las referencias y la coherencia de los contratos.
+Las pruebas de software preceden a cualquier actuación real. El banco actual valida el modelo de contrato y ejecuta las suites originales. La integración con el selector y los drivers del firmware, incluidas las regresiones de `motorPowerSet`, se validará en las fases correspondientes.

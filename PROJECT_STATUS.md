@@ -43,8 +43,14 @@
 - Se revisaron las rutas originales de CRTP, estimación, PID, supervisor y motores. El diseño propone EKF, PID y supervisión existentes. Los detalles de contrato y seguridad siguen pendientes de aprobación.
 - Validación documental. La compilación y las pruebas de software registradas en la referencia corresponden al firmware original.
 
+## Infraestructura de pruebas automatizadas
+
+- Se registraron las decisiones técnicas aprobadas en [DECISIONS.md](DECISIONS.md).
+- [`test_firmware.py`](test_firmware.py) ejecuta el banco de pruebas simulado y el flujo oficial de Pixi. Genera un informe JSON con estados, tiempos y logs. Las instrucciones y resultados están en [TESTING.md](docs/lite/TESTING.md).
+- Pasaron 14 pruebas simuladas, 572 pruebas oficiales C y 23 pruebas oficiales Python. El tamaño de `cf2.bin`, Flash, RAM y CCM coinciden con la referencia. La comparación binaria encontró diferencias únicamente en metadatos Git.
+- Las pruebas físicas quedaron sin ejecutar. La demostración de la prioridad de parada en la escritura final de `motorsSetRatio()` sigue pendiente de una regresión C con driver simulado.
+
 ## Pendientes
 
-- Crear `test_firmware.py` en la raíz y distinguir las pruebas de software de las pruebas sobre hardware.
-- Aprobar las decisiones de contrato, interfaz y seguridad del [plan](docs/lite/IMPLEMENTATION_PLAN.md) antes de implementar los tres modos.
+- Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), y validar en C la parada antes de habilitar una ruta de motores individuales.
 - Confirmar el perfil de hélices del Crazyflie 2.1 antes de planificar pruebas físicas.

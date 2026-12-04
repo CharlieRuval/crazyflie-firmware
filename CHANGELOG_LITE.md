@@ -12,3 +12,8 @@
 ## Alcance funcional
 
 - Se confirma Crazyflie 2.1 como plataforma y Crazyradio 2.0 como transporte de Python. Se documentan los tres modos de vuelo, la entrada independiente de posición, la arquitectura, los requisitos de seguridad y el plan de implementación.
+
+## Infraestructura de pruebas
+
+- Se registran las decisiones aprobadas y se añade `test_firmware.py` con simulación aislada, integración de las suites originales, timeout e informe JSON.
+- Se documentan la comparación con la compilación original y los casos de regresión pendientes para `motorPowerSet`.

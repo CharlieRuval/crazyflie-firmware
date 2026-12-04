@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Ejecuta y registra las pruebas de software de Crazyflie Lite."""
+
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parent
+CACHE = ROOT / ".cache" / "crazyflie-lite"
+
+
+def result(status, **details):
+    return {"status": status, **details}
+
+
+def run(command, log, timeout):
+    started = time.monotonic()
+    with log.open("wb") as stream:
+        try:
+            process = subprocess.Popen(
+                command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT,
+                start_new_session=True, env={**os.environ, "LC_ALL": "C"},
+            )
+        except OSError as error:
+            return {"error": str(error), "log": str(log)}
+        timed_out = False
+        try:
+            process.wait(timeout=timeout)
+        except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
+            timed_out = isinstance(error, subprocess.TimeoutExpired)
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+                process.wait(timeout=3)
+            except (ProcessLookupError, subprocess.TimeoutExpired):
+                pass
+            finally:
+                # A child can outlive the group leader.
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait()
+            if not timed_out:
+                raise
+    return {
+        "exit_code": process.returncode,
+        "duration_seconds": round(time.monotonic() - started, 3),
+        "timed_out": timed_out,
+        "log": str(log),
+    }
+
+
+def simulated_suite(directory, timeout):
+    log = directory / "simulated.log"
+    execution = run(
+        [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests_lite", "-v"],
+        log, timeout,
+    )
+    summary = re.search(r"^Ran (\d+) tests?", log.read_text(errors="replace"), re.MULTILINE)
+    count = int(summary[1]) if summary else 0
+    passed = execution.get("exit_code") == 0 and not execution["timed_out"] and count > 0
+    return result("passed" if passed else "failed", tests_run=count, **execution)
+
+
+def official_suites(directory, timeout):
+    log = directory / "official.log"
+    execution = run([str(ROOT / "tools/build/lite-baseline"), "cf2", "--tests"], log, timeout)
+    text = log.read_text(errors="replace")
+    output = re.search(r"^Resultados en (.+)$", text, re.MULTILINE)
+    artifacts = Path(output[1]) if output else None
+    if artifacts and artifacts.parent != CACHE:
+        artifacts = None
+
+    metrics = {}
+    binary = re.search(r"Tamaño del binario: (\d+) bytes", text)
+    elapsed = re.search(r"Tiempo de compilación: (\d+\.\d+) s", text)
+    checksums = {}
+    for digest, path in re.findall(r"^([a-f0-9]{64})\s+(/.*)$", text, re.MULTILINE):
+        file_name = Path(path).name
+        if file_name in (".config", "cf2.bin"):
+            checksums[file_name] = digest
+    if binary:
+        metrics["binary_bytes"] = int(binary[1])
+    if elapsed:
+        metrics["build_seconds"] = float(elapsed[1])
+    for region, used, capacity in re.findall(r"^(Flash|RAM|CCM)\s*\|\s*(\d+)/(\d+)", text, re.MULTILINE):
+        metrics[region.lower()] = {"used_bytes": int(used), "capacity_bytes": int(capacity)}
+    metrics["sha256"] = checksums
+
+    build_ok = (
+        bool(binary and elapsed) and checksums.keys() == {".config", "cf2.bin"}
+        and all(region in metrics for region in ("flash", "ram", "ccm"))
+    )
+    suites = {"build_cf2": result("passed" if build_ok else "failed", metrics=metrics)}
+    statuses = re.search(r"^unit=(\d+) python=(\d+)$", text, re.MULTILINE)
+    for index, (key, name, summary) in enumerate((
+        ("official_c", "unit.log", r"^Passed: (\d+) tests"),
+        ("official_python", "test-python.log", r"^=+\s*(\d+) passed\b"),
+    ), start=1):
+        phase_log = artifacts / name if artifacts else None
+        if not phase_log or not phase_log.is_file():
+            suites[key] = result("not_run", reason="El flujo de compilación no inició esta suite")
+            continue
+        matched = re.search(summary, phase_log.read_text(errors="replace"), re.MULTILINE)
+        phase_ok = bool(matched) and (not statuses or int(statuses[index]) == 0)
+        suites[key] = result(
+            "passed" if phase_ok else "failed",
+            tests_passed=int(matched[1]) if matched else None,
+            log=str(phase_log),
+        )
+    orchestration_ok = execution.get("exit_code") == 0 and not execution.get("timed_out")
+    suites["official_runner"] = result(
+        "passed" if orchestration_ok else "failed", **execution
+    )
+    if execution.get("timed_out") and artifacts:
+        link = ROOT / "build"
+        if link.is_symlink() and link.readlink() == artifacts / "build":
+            link.unlink()
+    return suites
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--suite", choices=("all", "simulated", "official"), default="all")
+    parser.add_argument("--json", type=Path, help="ruta del informe JSON")
+    parser.add_argument("--timeout", type=float, default=600, help="segundos por subproceso")
+    args = parser.parse_args()
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        parser.error("--timeout requiere un número finito positivo")
+
+    CACHE.mkdir(parents=True, exist_ok=True)
+    directory = Path(tempfile.mkdtemp(prefix="test-run.", dir=CACHE))
+    suites = {
+        name: result("not_run", reason="Suite no seleccionada") for name in (
+            "simulated", "build_cf2", "official_c", "official_python", "official_runner",
+        )
+    }
+    suites["hardware"] = result("not_run", reason="La ejecución solo admite pruebas de software")
+    try:
+        if args.suite in ("all", "simulated"):
+            suites["simulated"] = simulated_suite(directory, args.timeout)
+        if args.suite in ("all", "official"):
+            suites.update(official_suites(directory, args.timeout))
+    except KeyboardInterrupt:
+        interrupted = True
+    else:
+        interrupted = False
+
+    required = {
+        "simulated": ("simulated",),
+        "official": ("build_cf2", "official_c", "official_python", "official_runner"),
+    }
+    selected = required["simulated"] + required["official"] if args.suite == "all" else required[args.suite]
+    passed = not interrupted and all(suites[name]["status"] == "passed" for name in selected)
+    report = {
+        "schema_version": 1, "selection": args.suite, "passed": passed,
+        "interrupted": interrupted, "timeout_seconds": args.timeout, "suites": suites,
+    }
+    destination = args.json if args.json else directory / "report.json"
+    try:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+    except OSError as error:
+        print(f"No se pudo escribir el informe JSON: {error}", file=sys.stderr)
+        return 2
+
+    labels = {"passed": "APROBADA", "failed": "FALLIDA", "not_run": "NO EJECUTADA"}
+    for name, suite in suites.items():
+        count = suite.get("tests_run", suite.get("tests_passed"))
+        notes = [
+            f"{count} pruebas" if count is not None else None,
+            "tiempo de espera agotado" if suite.get("timed_out") else None,
+            suite.get("reason"),
+            suite.get("error"),
+            suite.get("log") if suite["status"] == "failed" else None,
+        ]
+        detail = " · ".join(note for note in notes if note)
+        print(f"{labels[suite['status']]:12} {name}" + (f" · {detail}" if detail else ""))
+    print(f"Informe JSON en {destination}")
+    if interrupted:
+        return 130
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

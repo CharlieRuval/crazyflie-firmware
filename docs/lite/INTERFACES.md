@@ -1,16 +1,18 @@
 # Interfaces y convenciones
 
-## Marcos y unidades propuestos
+## Marcos y unidades
 
 - **Global.** Marco fijo dextrógiro, Z hacia arriba, con origen y orientación horizontal declarados al iniciar la sesión. Python transforma las observaciones del proveedor y expresa las consignas del modo 1 en ese mismo marco. Cambiar origen, orientación o proveedor con una calibración diferente invalida el estado anterior.
 - **Cuerpo.** Marco dextrógiro de Crazyflie 2.x, X hacia delante, Y hacia la izquierda y Z hacia arriba. Para las tasas del modo 2 se propone signo positivo por regla de la mano derecha alrededor de cada eje. El adaptador convierte rad/s a grados/s en el límite del PID y trata explícitamente el signo histórico de pitch. `controllerPid()` usa `gyro.x, -gyro.y, gyro.z` para el lazo de tasas. Las pruebas deben fijar esa conversión y comprobar también el signo de yaw en la mezcla.
 - **Yaw del modo 1.** Propuesta de velocidad de cambio del rumbo respecto al marco global, positiva al girar el morro hacia la izquierda. Se integra como consigna de rumbo en el PID existente. El yaw corporal del modo 2 representa la componente Z de la velocidad angular, que puede diferir de la derivada de rumbo con inclinación.
-- **Empuje del modo 2.** Propuesta de escalar adimensional `collective` en `[0, 1]` que solicita el mando colectivo antes de mezclar. Cero solicita salida sin empuje. Uno es el extremo superior de la escala de mando y queda sujeto a la envolvente autorizada, saturación y compensación. La escala no representa newtons, RPM, altura ni una relación lineal de fuerza. Unidades físicas requerirían calibración con motor, hélice y batería y una interfaz versionada. `controllerPid()` usa el mando heredado cuando el eje Z está deshabilitado y `powerDistribution()` admite la mezcla heredada.
-- **Motores del modo 3.** Los cuatro valores adimensionales corresponden al orden lógico M1, M2, M3, M4 del firmware. Propuesta de medir y aprobar el significado de la escala en el punto anterior a la compensación de batería, con cero explícito y límite de salida validado. La salida de parada del supervisor tiene prioridad sobre cualquier mínimo activo.
+- **Empuje del modo 2.** Escalar adimensional aprobado `collective` en `[0, 1]` que solicita el mando colectivo antes de mezclar. Cero solicita salida sin empuje. Uno es el extremo superior de la escala de mando y queda sujeto a la envolvente autorizada, saturación y compensación. La escala no representa newtons, RPM, altura ni una relación lineal de fuerza. Unidades físicas requerirían calibración con motor, hélice y batería y una interfaz versionada. `controllerPid()` usa el mando heredado cuando el eje Z está deshabilitado y `powerDistribution()` admite la mezcla heredada.
+- **Motores del modo 3.** Los cuatro mandos adimensionales aprobados en `[0, 1]` corresponden al orden lógico M1, M2, M3, M4 del firmware. Propuesta de medir y aprobar el significado de la escala en el punto anterior a la compensación de batería, con cero explícito y límite de salida validado. La salida de parada del supervisor tiene prioridad sobre cualquier mínimo activo.
 
 Fuentes de convenciones y API actual. [Coordenadas Crazyflie 2.x](https://www.bitcraze.io/documentation/system/platform/cf2-coordinate-system/) · [API de Commander](https://www.bitcraze.io/documentation/repository/crazyflie-lib-python/master/api/cflib/crazyflie/commander/)
 
 ## Adaptación del protocolo
+
+Se ha aprobado reutilizar CRTP y preservar la compatibilidad cuando sea viable. Los detalles de transporte de la tabla son propuestas.
 
 | Flujo | Interfaz original | Propuesta Lite |
 |---|---|---|

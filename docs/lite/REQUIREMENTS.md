@@ -6,13 +6,15 @@ Crazyflie Lite será una plataforma experimental de control para **Crazyflie 2.1
 
 | Modo | Entradas confirmadas | Comportamiento requerido |
 |---|---|---|
-| 1. Velocidad lineal | `vx`, `vy`, `vz` en m/s, en el marco global, y velocidad angular de yaw en rad/s | Control a bordo, preferentemente con el PID en cascada original. |
-| 2. Velocidad angular | Tasas de roll, pitch y yaw en rad/s, expresadas en el marco del cuerpo, y empuje colectivo desde Python | Seguimiento de las tres tasas corporales. La convención de empuje es una propuesta pendiente de aprobación. |
-| 3. Motores individuales | Cuatro consignas independientes `m1`, `m2`, `m3`, `m4`, cada una entre 0 y 1 | Conserva supervisión, armado, desarmado y parada de emergencia. |
+| 1. Velocidad lineal | `vx`, `vy`, `vz` en m/s, en el marco global, y velocidad angular de yaw en rad/s | Control a bordo, con el PID en cascada original. |
+| 2. Velocidad angular | Tasas de roll, pitch y yaw en rad/s, expresadas en el marco del cuerpo, y empuje colectivo desde Python | Seguimiento de las tres tasas corporales. Colectivo normalizado entre 0 y 1. |
+| 3. Motores individuales | Cuatro consignas independientes `m1`, `m2`, `m3`, `m4`, cada una entre 0 y 1, como mandos de actuación | Conserva supervisión, armado, desarmado y parada de emergencia. |
 
 **Posición externa.** Los tres modos aceptarán por una interfaz independiente una posición `x, y, z` en metros, expresada en el mismo marco global de la velocidad lineal. La adquisición y la transformación desde el marco del proveedor serán responsabilidad de Python. El firmware recibirá observaciones genéricas y será independiente de Mocap, Vicon, OptiTrack y otros proveedores concretos.
 
 **Seguridad.** El sistema deberá tratar la pérdida del enlace, los comandos inválidos, la posición obsoleta y los cambios de modo. La autorización del supervisor debe seguir siendo un requisito para los motores. El estado desarmado y los estados de fallo son estados de seguridad.
+
+Se ha aprobado conservar el EKF original, reutilizar CRTP con compatibilidad cuando sea viable y permitir cambios de modo exclusivamente con el dron desarmado.
 
 ## Verificación prevista
 

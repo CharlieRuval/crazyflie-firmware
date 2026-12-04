@@ -1,0 +1,232 @@
+import json
+import unittest
+
+from tests_lite.simulation import (
+    ContractSimulation, FakeClock, FakeMotorOutput, FakeTransport, STOPPED,
+)
+
+MOTORS = {"m1": 0.1, "m2": 1.0, "m3": 0.0, "m4": 0.4}
+VELOCITY = {"vx": 2.0, "vy": -2.0, "vz": 0, "yaw_rate": 4.0}
+RATES = {"roll_rate": -4.0, "pitch_rate": 4.0, "yaw_rate": 0, "collective": 1.0}
+
+
+class ContractTests(unittest.TestCase):
+    def setUp(self):
+        self.clock = FakeClock()
+        self.link = FakeTransport()
+        self.motors = FakeMotorOutput()
+        self.model = ContractSimulation(self.clock, self.link, self.motors)
+        self.link.connect()
+        self.sequence = 0
+
+    def send(self, kind, **fields):
+        self.sequence += 1
+        message = {"version": 1, "session": self.link.session, "kind": kind}
+        if kind not in ("stop", "disarm"):
+            message["sequence"] = self.sequence
+        self.link.send(json.dumps({**message, **fields}).encode())
+
+    def position(self, **fields):
+        self.send("position", **({"captured_ms": self.clock.now_ms, "x": 1, "y": 2, "z": 0} | fields))
+
+    def setpoint(self, mode="motors", values=None, **fields):
+        self.send("setpoint", mode=mode, values=MOTORS if values is None else values, **fields)
+
+    def arm_motors(self):
+        self.send("select", mode="motors")
+        self.setpoint()
+        self.send("arm")
+        self.model.tick()
+        self.assertTrue(self.model.armed)
+        self.assertEqual(self.motors.values, STOPPED)
+        self.setpoint()
+        self.model.tick()
+        self.assertEqual(self.motors.values, tuple(MOTORS.values()))
+
+    def test_selects_exactly_three_modes(self):
+        for mode, values in (("velocity", VELOCITY), ("rates", RATES), ("motors", MOTORS)):
+            with self.subTest(mode=mode):
+                self.send("select", mode=mode)
+                self.setpoint(mode, values)
+                self.model.tick()
+                self.assertEqual(self.model.mode, mode)
+                self.assertEqual(self.model.command_time, self.clock.now_ms)
+        for invalid in ("hover", 4, [], None):
+            self.send("select", mode=invalid)
+            self.model.tick()
+            self.assertEqual(self.model.mode, "motors")
+
+    def test_rejects_mode_changes_while_armed(self):
+        self.arm_motors()
+        self.send("select", mode="rates")
+        self.setpoint("rates", RATES)
+        self.model.tick()
+        self.assertTrue(self.model.armed)
+        self.assertEqual(self.model.mode, "motors")
+        self.assertEqual(self.motors.values, tuple(MOTORS.values()))
+
+    def test_disarmed_mode_selection_invalidates_previous_setpoint(self):
+        self.send("select", mode="motors")
+        self.setpoint()
+        self.send("select", mode="rates")
+        self.send("arm")
+        self.model.tick()
+        self.assertEqual(self.model.mode, "rates")
+        self.assertFalse(self.model.armed)
+        self.assertEqual(self.motors.values, STOPPED)
+
+    def test_ranges_and_collective_boundaries(self):
+        for mode, values, field, invalid in (
+            ("velocity", VELOCITY, "vx", 2.01),
+            ("rates", RATES, "roll_rate", -4.01),
+            ("rates", RATES, "collective", -0.01),
+            ("rates", RATES, "collective", 1.01),
+            ("motors", MOTORS, "m1", -0.01),
+            ("motors", MOTORS, "m2", 1.01),
+        ):
+            with self.subTest(mode=mode, field=field, value=invalid):
+                self.send("select", mode=mode)
+                self.setpoint(mode, values | {field: invalid})
+                self.model.tick()
+                self.assertIsNone(self.model.command_time)
+                self.setpoint(mode, values)
+                self.model.tick()
+                self.assertEqual(self.model.command_time, self.clock.now_ms)
+        self.send("select", mode="rates")
+        self.setpoint("rates", RATES | {"collective": 0})
+        self.model.tick()
+        self.assertEqual(self.model.command_time, self.clock.now_ms)
+
+    def test_nonfinite_and_non_numeric_values_are_rejected(self):
+        self.arm_motors()
+        self.clock.advance(1)
+        for invalid in (float("nan"), float("inf"), float("-inf"), "0.5", True, None, 10**400):
+            with self.subTest(value=invalid):
+                self.setpoint(values=MOTORS | {"m3": invalid})
+                self.position(x=invalid)
+                self.model.tick()
+                self.assertEqual(self.model.command_time, 0)
+                self.assertIsNone(self.model.position_time)
+                self.assertEqual(self.motors.values, tuple(MOTORS.values()))
+
+    def test_invalid_messages_do_not_refresh_command(self):
+        self.arm_motors()
+        self.clock.advance(1)
+        for packet in (b"{", b"[]", b"{}", b"\xff", b" " * 513, b'{"version":1,"session":1,"kind":[]}', b'{"version":1,"version":1,"session":1,"kind":"stop"}'):
+            self.link.send(packet)
+        self.setpoint(values={"m1": 0.4})
+        self.setpoint(values=MOTORS | {"other": 1})
+        self.setpoint(version=2)
+        self.setpoint(sequence=1)
+        self.setpoint(session=0)
+        self.model.tick()
+        self.assertEqual(self.model.command_time, 0)
+        self.assertTrue(self.model.armed)
+        self.assertFalse(self.model.emergency)
+        self.assertEqual(self.motors.values, tuple(MOTORS.values()))
+
+    def test_command_timeout_is_independent_of_position_traffic(self):
+        self.arm_motors()
+        self.clock.advance(99)
+        self.position()
+        self.model.tick()
+        self.assertTrue(self.model.armed)
+        self.clock.advance(1)
+        self.position()
+        self.setpoint(values=MOTORS | {"m2": 2})
+        self.model.tick()
+        self.assertEqual(self.model.position_time, 100)
+        self.assertFalse(self.model.armed)
+        self.assertEqual(self.motors.values, STOPPED)
+        self.setpoint()
+        self.model.tick()
+        self.assertEqual(self.motors.values, STOPPED)
+
+    def test_link_loss_and_reconnect_invalidate_old_commands(self):
+        self.arm_motors()
+        old_session = self.link.session
+        self.link.disconnect()
+        self.model.tick()
+        self.assertEqual(self.motors.values, STOPPED)
+        self.link.connect()
+        self.send("select", mode="motors", session=old_session)
+        self.setpoint(session=old_session)
+        self.send("arm", session=old_session)
+        self.model.tick()
+        self.assertIsNone(self.model.mode)
+        self.assertFalse(self.model.armed)
+        self.assertEqual(self.motors.values, STOPPED)
+
+    def test_old_future_and_duplicate_position_do_not_extend_freshness(self):
+        self.position()
+        self.send("select", mode="velocity")
+        self.setpoint("velocity", VELOCITY)
+        self.send("arm")
+        self.model.tick()
+        self.assertTrue(self.model.armed)
+        for _ in range(3):
+            self.clock.advance(80)
+            self.position(captured_ms=0)
+            self.position(captured_ms=self.clock.now_ms + 1)
+            self.setpoint("velocity", VELOCITY)
+            self.model.tick()
+            self.assertTrue(self.model.armed)
+        self.clock.advance(10)
+        self.position(captured_ms=0)
+        self.model.tick()
+        self.assertFalse(self.model.armed)
+        self.assertEqual(self.model.position_time, 0)
+        self.assertEqual(self.motors.values, STOPPED)
+
+    def test_position_is_accepted_in_every_mode_and_while_unarmed(self):
+        for mode in ("velocity", "rates", "motors"):
+            self.clock.advance(1)
+            self.send("select", mode=mode)
+            self.position()
+            self.model.tick()
+            self.assertEqual(self.model.position_time, self.clock.now_ms)
+            self.assertEqual(self.motors.values, STOPPED)
+
+    def test_stop_overrides_both_queued_and_later_commands(self):
+        self.arm_motors()
+        self.setpoint()
+        self.send("stop")
+        self.setpoint()
+        self.send("arm")
+        self.model.tick()
+        self.assertTrue(self.model.emergency)
+        self.assertEqual(self.motors.values, STOPPED)
+        self.link.connect()
+        self.send("select", mode="motors")
+        self.setpoint()
+        self.send("arm")
+        self.setpoint()
+        self.model.tick()
+        self.assertFalse(self.model.armed)
+        self.assertEqual(self.motors.history[-2:], [STOPPED, STOPPED])
+
+    def test_disarm_discards_queued_output_and_arming(self):
+        self.arm_motors()
+        self.setpoint()
+        self.send("disarm")
+        self.setpoint()
+        self.send("arm")
+        self.model.tick()
+        self.assertFalse(self.model.armed)
+        self.assertEqual(self.motors.values, STOPPED)
+        self.assertFalse(self.model.emergency)
+
+    def test_startup_and_unarmed_input_never_energize_simulated_motors(self):
+        self.model.tick()
+        self.send("arm")
+        self.send("select", mode="motors")
+        self.setpoint()
+        self.model.tick()
+        self.assertFalse(self.model.armed)
+        self.assertTrue(all(values == STOPPED for values in self.motors.history))
+
+    def test_final_stop_wins_even_with_nonzero_previous_requests(self):
+        self.arm_motors()
+        self.send("disarm")
+        self.model.tick()
+        self.assertEqual(self.motors.history[-2:], [tuple(MOTORS.values()), STOPPED])
