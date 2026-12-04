@@ -43,6 +43,15 @@ struct CrtpExtPosition
   float z; // in m
 } __attribute__((packed));
 
+// Lite localization channel 3. Age is measured by the sender at serialization.
+#define CRTP_EXT_POSITION_AGED_VERSION 1U
+struct CrtpExtPositionAged
+{
+  uint8_t version;
+  uint16_t ageMs;
+  struct CrtpExtPosition position;
+} __attribute__((packed));
+
 struct CrtpExtPose
 {
   float x; // in m

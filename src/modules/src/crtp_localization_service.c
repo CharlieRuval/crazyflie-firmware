@@ -23,6 +23,7 @@
  *
  *
  */
+#include <math.h>
 #include <string.h>
 #include <stdint.h>
 
@@ -66,6 +67,7 @@ typedef enum
   EXT_POSITION        = 0,
   GENERIC_TYPE        = 1,
   EXT_POSITION_PACKED = 2,
+  EXT_POSITION_AGED   = 3,
 } locsrvChannels_t;
 
 typedef struct
@@ -154,7 +156,8 @@ static uint8_t my_id;
 static uint16_t tickOfLastPacket; // tick when last packet was received
 
 static void locSrvCrtpCB(CRTPPacket* pk);
-static void extPositionHandler(CRTPPacket* pk);
+static void extPositionHandler(const CRTPPacket* pk);
+static void extPositionAgedHandler(const CRTPPacket* pk);
 static void genericLocHandle(CRTPPacket* pk);
 static void extPositionPackedHandler(CRTPPacket* pk);
 
@@ -187,6 +190,9 @@ static void locSrvCrtpCB(CRTPPacket* pk)
     case EXT_POSITION_PACKED:
       extPositionPackedHandler(pk);
       break;
+    case EXT_POSITION_AGED:
+      extPositionAgedHandler(pk);
+      break;
     default:
       break;
   }
@@ -199,22 +205,80 @@ static void updateLogFromExtPos()
   ext_pose.z = ext_pos.z;
 }
 
-static void extPositionHandler(CRTPPacket* pk) {
-  const struct CrtpExtPosition* data = (const struct CrtpExtPosition*)pk->data;
+static bool externalPositionValid(float x, float y, float z)
+{
+  const float numericalLimitM = 1000.0f;
+  return fabsf(x) <= numericalLimitM && fabsf(y) <= numericalLimitM &&
+         fabsf(z) <= numericalLimitM;
+}
 
-  ext_pos.x = data->x;
-  ext_pos.y = data->y;
-  ext_pos.z = data->z;
-  ext_pos.stdDev = extPosStdDev;
-  ext_pos.source = MeasurementSourceLocationService;
+static bool externalStdDevValid(float stdDev)
+{
+  return stdDev >= 1e-6f && stdDev <= 1000.0f;
+}
+
+static void enqueueExternalPosition(float x, float y, float z, uint16_t ageMs)
+{
+  const float stdDev = extPosStdDev;
+  if (ageMs >= EXTERNAL_POSITION_MAX_AGE_MS || !externalPositionValid(x, y, z) ||
+      !externalStdDevValid(stdDev)) {
+    return;
+  }
+
+  const uint32_t tick = xTaskGetTickCount();
+  ext_pos = (positionMeasurement_t){
+    .x = x, .y = y, .z = z, .stdDev = stdDev,
+    .source = MeasurementSourceLocationService,
+    .captureTimeMs = (uint32_t)T2M(tick) - ageMs,
+  };
   updateLogFromExtPos();
-
   estimatorEnqueuePosition(&ext_pos);
-  tickOfLastPacket = xTaskGetTickCount();
+  tickOfLastPacket = tick;
+}
+
+static void extPositionHandler(const CRTPPacket* pk)
+{
+  struct CrtpExtPosition position;
+  if (pk->size == sizeof(position)) {
+    memcpy(&position, pk->data, sizeof(position));
+    enqueueExternalPosition(position.x, position.y, position.z, 0);
+  }
+}
+
+static void extPositionAgedHandler(const CRTPPacket* pk)
+{
+  struct CrtpExtPositionAged data;
+  if (pk->size == sizeof(data)) {
+    memcpy(&data, pk->data, sizeof(data));
+    if (data.version == CRTP_EXT_POSITION_AGED_VERSION) {
+      enqueueExternalPosition(data.position.x, data.position.y, data.position.z, data.ageMs);
+    }
+  }
+}
+
+static bool packedMeasurementsValid(const CRTPPacket* pk, uint8_t headerSize, size_t itemSize)
+{
+  return pk->size > headerSize && pk->size <= CRTP_MAX_DATA_SIZE &&
+         (pk->size - headerSize) % itemSize == 0;
 }
 
 static void extPoseHandler(const CRTPPacket* pk) {
-  const struct CrtpExtPose* data = (const struct CrtpExtPose*)&pk->data[1];
+  if (pk->size != 1 + sizeof(struct CrtpExtPose)) {
+    return;
+  }
+
+  struct CrtpExtPose sample;
+  memcpy(&sample, &pk->data[1], sizeof(sample));
+  const struct CrtpExtPose* data = &sample;
+  const float normSquared = data->qx * data->qx + data->qy * data->qy +
+                            data->qz * data->qz + data->qw * data->qw;
+  const float positionStdDev = extPosStdDev;
+  const float orientationStdDev = extQuatStdDev;
+  if (!externalPositionValid(data->x, data->y, data->z) ||
+      !(normSquared >= 0.5f && normSquared <= 1.5f) ||
+      !externalStdDevValid(positionStdDev) || !externalStdDevValid(orientationStdDev)) {
+    return;
+  }
 
   ext_pose.x = data->x;
   ext_pose.y = data->y;
@@ -223,14 +287,20 @@ static void extPoseHandler(const CRTPPacket* pk) {
   ext_pose.quat.y = data->qy;
   ext_pose.quat.z = data->qz;
   ext_pose.quat.w = data->qw;
-  ext_pose.stdDevPos = extPosStdDev;
-  ext_pose.stdDevQuat = extQuatStdDev;
+  ext_pose.stdDevPos = positionStdDev;
+  ext_pose.stdDevQuat = orientationStdDev;
 
   estimatorEnqueuePose(&ext_pose);
   tickOfLastPacket = xTaskGetTickCount();
 }
 
 static void extPosePackedHandler(const CRTPPacket* pk) {
+  const float positionStdDev = extPosStdDev;
+  const float orientationStdDev = extQuatStdDev;
+  if (!packedMeasurementsValid(pk, 1, sizeof(extPosePackedItem)) ||
+      !externalStdDevValid(positionStdDev) || !externalStdDevValid(orientationStdDev)) {
+    return;
+  }
   uint8_t numItems = (pk->size - 1) / sizeof(extPosePackedItem);
   for (uint8_t i = 0; i < numItems; ++i) {
     const extPosePackedItem* item = (const extPosePackedItem*)&pk->data[1 + i * sizeof(extPosePackedItem)];
@@ -238,16 +308,21 @@ static void extPosePackedHandler(const CRTPPacket* pk) {
       ext_pose.x = item->x / 1000.0f;
       ext_pose.y = item->y / 1000.0f;
       ext_pose.z = item->z / 1000.0f;
-      quatdecompress(item->quat, (float *)&ext_pose.quat.q0);
-      ext_pose.stdDevPos = extPosStdDev;
-      ext_pose.stdDevQuat = extQuatStdDev;
+      float q[4];
+      quatdecompress(item->quat, q);
+      if (!isfinite(q[0]) || !isfinite(q[1]) || !isfinite(q[2]) || !isfinite(q[3])) {
+        continue;
+      }
+      ext_pose.quat = (quaternion_t){.q0 = q[0], .q1 = q[1], .q2 = q[2], .q3 = q[3]};
+      ext_pose.stdDevPos = positionStdDev;
+      ext_pose.stdDevQuat = orientationStdDev;
       estimatorEnqueuePose(&ext_pose);
       tickOfLastPacket = xTaskGetTickCount();
     } else {
       ext_pos.x = item->x / 1000.0f;
       ext_pos.y = item->y / 1000.0f;
       ext_pos.z = item->z / 1000.0f;
-      ext_pos.stdDev = extPosStdDev;
+      ext_pos.stdDev = positionStdDev;
       peerLocalizationTellPosition(item->id, &ext_pos);
     }
   }
@@ -317,8 +392,8 @@ static void lhPersistDataHandler(CRTPPacket* pk) {
 
 static void genericLocHandle(CRTPPacket* pk)
 {
-  const uint8_t type = pk->data[0];
   if (pk->size < 1) return;
+  const uint8_t type = pk->data[0];
 
   switch (type) {
     case LPS_SHORT_LPP_PACKET:
@@ -349,21 +424,25 @@ static void genericLocHandle(CRTPPacket* pk)
 
 static void extPositionPackedHandler(CRTPPacket* pk)
 {
-  uint8_t numItems = pk->size / sizeof(extPositionPackedItem);
+  const float stdDev = extPosStdDev;
+  if (!packedMeasurementsValid(pk, 0, sizeof(extPositionPackedItem)) ||
+      !externalStdDevValid(stdDev)) {
+    return;
+  }
+
+  const uint8_t numItems = pk->size / sizeof(extPositionPackedItem);
   for (uint8_t i = 0; i < numItems; ++i) {
     const extPositionPackedItem* item = (const extPositionPackedItem*)&pk->data[i * sizeof(extPositionPackedItem)];
-    ext_pos.x = item->x / 1000.0f;
-    ext_pos.y = item->y / 1000.0f;
-    ext_pos.z = item->z / 1000.0f;
-    ext_pos.stdDev = extPosStdDev;
-    ext_pos.source = MeasurementSourceLocationService;
+    const float x = item->x / 1000.0f;
+    const float y = item->y / 1000.0f;
+    const float z = item->z / 1000.0f;
     if (item->id == my_id) {
-      updateLogFromExtPos();
-      estimatorEnqueuePosition(&ext_pos);
-      tickOfLastPacket = xTaskGetTickCount();
-    }
-    else {
-      peerLocalizationTellPosition(item->id, &ext_pos);
+      enqueueExternalPosition(x, y, z, 0);
+    } else {
+      const positionMeasurement_t peer = {
+        .x = x, .y = y, .z = z, .stdDev = stdDev, .source = MeasurementSourceLocationService,
+      };
+      peerLocalizationTellPosition(item->id, &peer);
     }
   }
 }

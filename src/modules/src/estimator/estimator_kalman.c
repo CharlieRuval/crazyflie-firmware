@@ -298,6 +298,18 @@ void estimatorKalman(state_t *state, const stabilizerStep_t stabilizerStep) {
   xSemaphoreGive(runTaskSemaphore);
 }
 
+static void updatePositionMeasurement(positionMeasurement_t* position)
+{
+  if (position->source == MeasurementSourceLocationService) {
+    const uint32_t nowMs = T2M(xTaskGetTickCount());
+    if (nowMs - position->captureTimeMs >= EXTERNAL_POSITION_MAX_AGE_MS) {
+      return;
+    }
+  }
+
+  kalmanCoreUpdateWithPosition(&coreData, position);
+}
+
 static void updateQueuedMeasurements(const uint32_t nowMs, const bool quadIsFlying) {
   /**
    * Sensor measurements can come in sporadically and faster than the stabilizer loop frequency,
@@ -318,7 +330,7 @@ static void updateQueuedMeasurements(const uint32_t nowMs, const bool quadIsFlyi
         }
         break;
       case MeasurementTypePosition:
-        kalmanCoreUpdateWithPosition(&coreData, &m.data.position);
+        updatePositionMeasurement(&m.data.position);
         break;
       case MeasurementTypePose:
         kalmanCoreUpdateWithPose(&coreData, &m.data.pose);

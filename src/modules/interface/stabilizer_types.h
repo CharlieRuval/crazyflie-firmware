@@ -127,7 +127,10 @@ typedef struct positionMeasurement_s {
   };
   float stdDev;
   measurementSource_t source;
+  uint32_t captureTimeMs; // Local clock estimate for MeasurementSourceLocationService.
 } positionMeasurement_t;
+
+#define EXTERNAL_POSITION_MAX_AGE_MS 250U
 
 typedef struct poseMeasurement_s {
   union {

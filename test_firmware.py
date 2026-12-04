@@ -58,10 +58,10 @@ def run(command, log, timeout):
     }
 
 
-def simulated_suite(directory, timeout):
-    log = directory / "simulated.log"
+def python_suite(directory, timeout, pattern, name):
+    log = directory / f"{name}.log"
     execution = run(
-        [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests_lite", "-v"],
+        [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests_lite", "-p", pattern, "-v"],
         log, timeout,
     )
     summary = re.search(r"^Ran (\d+) tests?", log.read_text(errors="replace"), re.MULTILINE)
@@ -70,12 +70,12 @@ def simulated_suite(directory, timeout):
     return result("passed" if passed else "failed", tests_run=count, **execution)
 
 
-def c_safety_suite(directory, config, timeout):
-    log = directory / "c-safety.log"
+def c_host_suite(directory, config, timeout, name):
+    log = directory / f"c-{name}.log"
     command = [
         "env", f"PIXI_CACHE_DIR={CACHE / 'pixi-cache'}",
         str(CACHE / "pixi"), "run", "--locked", "bash", "tests_lite/c/build_and_run",
-        str(directory), str(config),
+        str(directory), str(config), name,
     ]
     execution = run(command, log, timeout)
     cases = [
@@ -92,7 +92,7 @@ def c_safety_suite(directory, config, timeout):
     )
 
 
-def official_suites(directory, timeout, include_safety=False):
+def official_suites(directory, timeout, include_host=False):
     log = directory / "official.log"
     execution = run([str(ROOT / "tools/build/lite-baseline"), "cf2", "--tests"], log, timeout)
     text = log.read_text(errors="replace")
@@ -146,14 +146,16 @@ def official_suites(directory, timeout, include_safety=False):
         link = ROOT / "build"
         if link.is_symlink() and link.readlink() == artifacts / "build":
             link.unlink()
-    if include_safety:
+    if include_host:
         config = artifacts / "build/include/generated" if artifacts else None
-        if config and (config / "autoconf.h").is_file() and build_ok:
-            suites["c_safety"] = c_safety_suite(directory, config, timeout)
-        else:
-            suites["c_safety"] = result(
-                "not_run", reason="No hay configuración cf2 generada para compilar el banco C",
-            )
+        for host_suite in ("safety", "localization"):
+            key = f"c_{host_suite}"
+            if config and (config / "autoconf.h").is_file() and build_ok:
+                suites[key] = c_host_suite(directory, config, timeout, host_suite)
+            else:
+                suites[key] = result(
+                    "not_run", reason="No hay configuración cf2 generada para compilar el banco C",
+                )
     return suites
 
 
@@ -170,25 +172,29 @@ def main():
     directory = Path(tempfile.mkdtemp(prefix="test-run.", dir=CACHE))
     suites = {
         name: result("not_run", reason="Suite no seleccionada") for name in (
-            "simulated", "build_cf2", "official_c", "official_python", "official_runner", "c_safety",
+            "simulated", "python_position", "build_cf2", "official_c", "official_python",
+            "official_runner", "c_safety", "c_localization",
         )
     }
     suites["hardware"] = result("not_run", reason="La ejecución solo admite pruebas de software")
     try:
         if args.suite in ("all", "simulated"):
-            suites["simulated"] = simulated_suite(directory, args.timeout)
+            suites["simulated"] = python_suite(directory, args.timeout, "test_contract.py", "simulated")
+            suites["python_position"] = python_suite(
+                directory, args.timeout, "test_external_position.py", "python-position",
+            )
         if args.suite in ("all", "official"):
-            suites.update(official_suites(directory, args.timeout, include_safety=args.suite == "all"))
+            suites.update(official_suites(directory, args.timeout, include_host=args.suite == "all"))
     except KeyboardInterrupt:
         interrupted = True
     else:
         interrupted = False
 
     required = {
-        "simulated": ("simulated",),
+        "simulated": ("simulated", "python_position"),
         "official": ("build_cf2", "official_c", "official_python", "official_runner"),
     }
-    selected = (*required["simulated"], *required["official"], "c_safety") if args.suite == "all" else required[args.suite]
+    selected = (*required["simulated"], *required["official"], "c_safety", "c_localization") if args.suite == "all" else required[args.suite]
     passed = not interrupted and all(suites[name]["status"] == "passed" for name in selected)
     report = {
         "schema_version": 1, "selection": args.suite, "passed": passed,

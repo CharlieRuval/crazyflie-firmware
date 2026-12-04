@@ -16,8 +16,29 @@ flags=(
     -Ivendor/CMSIS/CMSIS/Core/Include -Ivendor/FreeRTOS/include
     -Ivendor/FreeRTOS/portable/GCC/ARM_CM4F
 )
-gcc "${flags[@]}" tests_lite/c/host_assert.c tests_lite/c/motors_stop.c \
-    tests_lite/c/supervisor_fixture.c tests_lite/c/supervisor_regression.c \
-    src/modules/src/power_distribution_quadrotor.c src/modules/src/supervisor_state_machine.c \
-    -lm -o "$output/safety_regression"
-"$output/safety_regression"
+case "${3:-safety}" in
+safety)
+    gcc "${flags[@]}" tests_lite/c/host_assert.c tests_lite/c/motors_stop.c \
+        tests_lite/c/supervisor_fixture.c tests_lite/c/supervisor_regression.c \
+        src/modules/src/power_distribution_quadrotor.c src/modules/src/supervisor_state_machine.c \
+        -lm -o "$output/safety_regression"
+    "$output/safety_regression"
+    ;;
+localization)
+    dsp=vendor/CMSIS/CMSIS/DSP
+    gcc "${flags[@]}" -Isrc/deck/drivers/interface -Isrc/modules/interface/kalman_core \
+        -Isrc/modules/src/estimator -Isrc/modules/interface/lighthouse -Isrc/modules/interface/outlierfilter \
+        -Isrc/modules/interface/estimator -I"$dsp/Include" -Ivendor/libdw1000/inc \
+        tests_lite/c/host_assert.c tests_lite/c/localization_regression.c tests_lite/c/position_ekf_fixture.c \
+        src/modules/src/kalman_core/{kalman_core,mm_position}.c \
+        "$dsp"/Source/FastMathFunctions/arm_{cos,sin}_f32.c \
+        "$dsp"/Source/MatrixFunctions/arm_mat_{mult,trans}_f32.c \
+        "$dsp"/Source/CommonTables/arm_common_tables.c \
+        -lm -o "$output/localization_regression"
+    "$output/localization_regression"
+    ;;
+*)
+    echo "Suite C desconocida: $3" >&2
+    exit 2
+    ;;
+esac
