@@ -6,9 +6,33 @@
 - El árbol de trabajo estaba limpio antes de crear la rama. Esta fase se limita a los cuatro documentos de coordinación.
 - Validación de esta fase mediante revisión de la documentación y comprobaciones de Git. La compilación y las pruebas de software y hardware quedan pendientes de la fase de referencia.
 
+## Preparación de Git y del entorno
+
+- La identidad de Git facilitada por el usuario se configuró y verificó a nivel local. La rama activa era `lite` y el árbol estaba limpio al iniciar la fase. `master` conserva el commit de referencia.
+- `git push -u origin lite` llegó a GitHub pero falló porque Git no pudo obtener el usuario para HTTPS en la sesión. No se configuró seguimiento remoto. La publicación y su verificación están pendientes de autenticación.
+- El entorno comprobado es Ubuntu 26.04.1 LTS amd64 con Git 2.53.0, Python 3.14.4, Bash 5.3.9, sed 4.9 y binutils nativo 2.46. Los 13 submódulos recursivos están inicializados en las revisiones registradas.
+- Faltan en el PATH Make, GCC/G++ nativos, GCC y binutils ARM, Ruby, Rake, SWIG, Docker, Pixi y Nix. No se detectaron instalados los paquetes `python3-dev` y `python3-venv`. Python ve PyYAML 6.0.3 y setuptools 78.1.1. Están ausentes NumPy, pytest, pip y ensurepip.
+- Se revisaron `README.md`, `Makefile`, `scripts/kconfig/Makefile`, `tools/make/targets.mk`, los scripts de `tools/build`, las pruebas, `pixi.toml`, `pixi.lock`, `flake.nix` y los flujos de CI y release. La CI ejecuta pruebas C y Python y compila con `bitcraze/builder`. Los pushes a `lite` no activan el disparador de push que está configurado para `master`.
+- Compilación base: GNU Make, GCC nativo para Kconfig, Git, Bash, utilidades de shell, Python 3.7 o posterior, GCC ARM bare-metal, binutils ARM y Newlib con `nano.specs` y `nosys.specs`. Kconfig trae los fuentes generados para la configuración por defecto. Ncurses de desarrollo se reserva para `menuconfig`. El analizador ELF de esta revisión usa la biblioteca estándar de Python.
+- Pruebas de software: `make unit` usa GCC nativo con AddressSanitizer, Ruby, Rake y los submódulos Unity/CMock. `make test_python` requiere SWIG, GCC nativo, cabeceras del intérprete y NumPy, pytest, PyYAML y setuptools. El target de ruedas añade la preparación del empaquetado. El cliente Crazyflie y las herramientas de flasheo quedan fuera de esta referencia.
+- ARM: Bitcraze documenta GCC 10.3 como referencia mínima histórica. El lock de Pixi para Linux x86-64 fija xPack 13.3.1.1.1, GCC nativo 14.3.0, Make 4.4.1 y Python 3.13.12. Ubuntu Resolute ofrece GCC ARM 14.2.rel1. La compilación con 14.2 y las extensiones SWIG en Python 3.14 quedan por validar. La versión 3.14 cumple el mínimo documentado para los scripts de compilación.
+- Tras autorizar la preparación: usar `pixi install --locked` con una versión registrada de Pixi, ejecutar `pixi run --locked make cf2_defconfig` y `pixi run --locked make -j"$(nproc)"` para Crazyflie 2.x. El manifiesto de Pixi incluye cfclient y queda corto para ambas suites de pruebas. Para reproducir la CI completa, fijar `bitcraze/builder` por digest y ejecutar `make cf2_defconfig && ./tools/build/build UNIT_TEST_STYLE=min` dentro del contenedor. Registrar commit base, submódulos, versiones, configuración y resultados.
+- Ruta nativa alternativa: preparar `build-essential git python3 gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi`; añadir `ruby rake swig python3-dev python3-venv` para pruebas y `libncurses-dev` para el menú. Crear `python3 -m venv .venv` y usar `.venv/bin/python -m pip` para instalar un conjunto fijado de dependencias de pruebas tras comprobarlo con Python 3.14. Usar `make test_python PYTHON=.venv/bin/python`. El módulo `venv` es visible, pero falta `ensurepip` para crear un entorno normal con pip.
+- Sin compilación ni pruebas ejecutadas en esta fase. La instalación sigue pendiente de autorización.
+
+### Fuentes
+
+- [Compilación de Bitcraze](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/building-and-flashing/build/)
+- [Entorno Pixi de Bitcraze](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/building-and-flashing/pixi/)
+- [Pruebas unitarias de Bitcraze](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/development/unit_testing/)
+- [Dockerfile oficial de Bitcraze Builder](https://raw.githubusercontent.com/bitcraze/docker-builder/master/src/Dockerfile)
+- [GCC ARM en Ubuntu Resolute](https://packages.ubuntu.com/ca/resolute/gcc-arm-none-eabi)
+- [Archivo de bloqueo de Pixi](https://pixi.prefix.dev/latest/workspace/lockfile/)
+
 ## Pendientes
 
 - Establecer y documentar una referencia del comportamiento del firmware original antes de modificarlo.
 - Crear `test_firmware.py` en la raíz y distinguir las pruebas de software de las pruebas sobre hardware.
 - Definir el alcance funcional de Lite antes de implementar características.
-- Publicar la rama `lite` del fork en una fase posterior.
+- Completar la autenticación de GitHub, publicar `lite` con seguimiento y verificar el commit remoto.
+- Esperar autorización antes de instalar y validar las herramientas.

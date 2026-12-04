@@ -7,3 +7,7 @@ El desarrollo se realiza en `lite`, creada desde `master`. Mantener `master` com
 ## 2026-12-04 — Referencia y validación del firmware
 
 Se establecerá una referencia del comportamiento original antes de cambiar el firmware para poder detectar regresiones. El script `test_firmware.py` centralizará las pruebas automatizadas. Se distinguirán las comprobaciones de software de las que requieran el Crazyflie físico para que cada resultado indique qué se ha validado.
+
+## Preparación reproducible del entorno
+
+Para la primera compilación local se propone reutilizar el lock original de Pixi. Para repetir la compilación y ambas suites con el entorno de CI se propone fijar la imagen oficial por digest. La ruta nativa con Python 3.14 queda como alternativa sujeta a validar las extensiones SWIG y las dependencias de pruebas. La plataforma `cf2` sirve de ejemplo hasta confirmar la plataforma de referencia.

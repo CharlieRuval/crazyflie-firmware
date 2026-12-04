@@ -4,3 +4,5 @@
 
 - Se crea la rama `lite` a partir de `master`.
 - Se añaden las instrucciones de trabajo, el estado del proyecto, el registro de cambios y el registro de decisiones.
+- Se documentan el inventario de herramientas, las dependencias y las rutas de compilación y pruebas del firmware original.
+- Se registra el bloqueo de autenticación HTTPS al publicar la rama.
