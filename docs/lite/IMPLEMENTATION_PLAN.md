@@ -1,0 +1,21 @@
+# Plan incremental de implementación y validación
+
+| Fase propuesta | Trabajo | Criterio de paso |
+|---|---|---|
+| 0. Contrato y riesgos | Aprobar convenciones, interfaces, política de fallos y alcance de la primera implementación. Revisar las dependencias de arranque, armado, supervisor y driver. | Decisiones registradas y casos de prueba trazables a [Requisitos](REQUIREMENTS.md) y [Seguridad](SAFETY.md). |
+| 1. Infraestructura de software | Incorporar `test_firmware.py`, ejecutar las suites originales y preparar transporte simulado, reloj inyectable y salida de motores simulada. Añadir selector exclusivo, validación de sesión y telemetría de rechazos antes de conceder autoridad de actuación. | Fuzz de entradas y pruebas de transiciones, watchdogs y parada pasan. Una consigna de otra sesión o modo nunca llega al actuador simulado. |
+| 2. Posición y velocidad global | Reutilizar la ruta CRTP de localización, adaptar la validación del flujo y usar EKF y PID en cascada. Alimentar el estimador con trayectorias sintéticas y registros reproducidos. | Posición, velocidad, rumbo y frescura se verifican bajo ruido, latencia, pérdidas y cambios de marco. La respuesta se compara con el PID original en software. |
+| 3. Tasas corporales | Introducir el adaptador de tasas y la entrada de colectivo, reutilizando el PID de tasas y la mezcla. Confirmar las convenciones por eje y la reacción a saturación. | Tasas positivas y negativas verificadas, yaw corporal independiente del objetivo de rumbo y límites de colectivo respetados con todas las combinaciones probadas. |
+| 4. Motores individuales | Añadir el camino de salida atómico, gobernado por el supervisor. Revisar rutas heredadas de sobrescritura, compensación e idle. | Pruebas de mapeo, independencia de canales, valores límite y precedencia de parada pasan con órdenes no nulas, jitter y cambio de modo. |
+| 5. Integración y perfil Lite | Cerrar la API Python y medir memoria, CPU, cola del estimador y latencia. Evaluar exclusiones de módulos un cambio a la vez. | Compilación reproducible, suites de software y pruebas de regresión pasan. Comparar Flash, RAM, CCM y binario con [BASELINE.md](BASELINE.md). Verificar que solo se publican tres modos. |
+| 6. Validación física futura | Revisar riesgos y preparar pruebas de radio y banco sin hélices. Evaluar por separado cualquier vuelo posterior. | Autorización explícita de hardware y criterios de aceptación aprobados. |
+
+## Decisiones para aprobar antes de implementar
+
+1. **Marcos y unidades.** Aprobar el convenio dextrógiro propuesto, la semántica de yaw en cada modo, el colectivo normalizado y el punto de aplicación y los límites de los mandos de motor.
+2. **Estimación.** Aprobar EKF inicial, política de inicialización de rumbo, marco y recalibración. Definir calidad y frecuencia mínimas de la posición, demora tolerada y condiciones de recuperación.
+3. **Protocolo.** Elegir versiones, canales o tipos CRTP, esquema de sesión y secuencia, control de autoridad, versión de `cflib` y política de compatibilidad para paquetes heredados sin timestamp.
+4. **Operación segura.** Aprobar armado explícito y transiciones inicialmente desarmadas. Fijar por modo frecuencia de mando, límites, plazo de detección y respuesta ante pérdida. Definir en qué entornos puede usarse el modo 3 y cómo se autorizaría un ensayo físico.
+5. **Recorte posterior.** Decidir compatibilidad con client oficial, Log/Param, servicios de diagnóstico, decks y evitación de colisiones tras auditar sus dependencias.
+
+Las pruebas de software preceden a cualquier actuación real. Durante esta tarea solo se validan la documentación, las referencias y la coherencia de los contratos.

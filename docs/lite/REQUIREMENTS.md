@@ -1,0 +1,25 @@
+# Alcance funcional de Crazyflie Lite
+
+## Requisitos confirmados
+
+Crazyflie Lite será una plataforma experimental de control para **Crazyflie 2.1**. Python se comunicará con el dron mediante **Crazyradio 2.0**. El firmware ofrecerá exactamente tres modos de vuelo.
+
+| Modo | Entradas confirmadas | Comportamiento requerido |
+|---|---|---|
+| 1. Velocidad lineal | `vx`, `vy`, `vz` en m/s, en el marco global, y velocidad angular de yaw en rad/s | Control a bordo, preferentemente con el PID en cascada original. |
+| 2. Velocidad angular | Tasas de roll, pitch y yaw en rad/s, expresadas en el marco del cuerpo, y empuje colectivo desde Python | Seguimiento de las tres tasas corporales. La convención de empuje es una propuesta pendiente de aprobación. |
+| 3. Motores individuales | Cuatro consignas independientes `m1`, `m2`, `m3`, `m4`, cada una entre 0 y 1 | Conserva supervisión, armado, desarmado y parada de emergencia. |
+
+**Posición externa.** Los tres modos aceptarán por una interfaz independiente una posición `x, y, z` en metros, expresada en el mismo marco global de la velocidad lineal. La adquisición y la transformación desde el marco del proveedor serán responsabilidad de Python. El firmware recibirá observaciones genéricas y será independiente de Mocap, Vicon, OptiTrack y otros proveedores concretos.
+
+**Seguridad.** El sistema deberá tratar la pérdida del enlace, los comandos inválidos, la posición obsoleta y los cambios de modo. La autorización del supervisor debe seguir siendo un requisito para los motores. El estado desarmado y los estados de fallo son estados de seguridad.
+
+## Verificación prevista
+
+- **Modo 1.** Usar consignas sintéticas y rumbos conocidos para verificar que un vector global conserva su significado y se transforma una sola vez. Comparar el seguimiento con el PID original.
+- **Modo 2.** Verificar los signos de los tres ejes y que la tasa de yaw siga una consigna corporal directa. Probar el empuje colectivo y la saturación conjunta sin hardware.
+- **Modo 3.** Con una salida simulada, comprobar orden M1–M4, independencia, actualización atómica, límites y resultado de la parada con un comando no nulo pendiente.
+- **Posición externa.** Inyectar observaciones de distintos proveedores simulados, cambiar de modo y comprobar que la estimación sigue recibiéndolas. Inyectar duplicados, retrasos y valores inválidos.
+- **Alcance.** Verificar que interfaces originales, diagnósticos y comandos heredados no habilitan un cuarto modo o una ruta alternativa de actuación.
+
+Las convenciones propuestas están en [Interfaces](INTERFACES.md). Los requisitos de fallo y los criterios pendientes de aprobación están en [Seguridad](SAFETY.md) y [Plan de implementación](IMPLEMENTATION_PLAN.md).

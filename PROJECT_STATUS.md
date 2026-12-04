@@ -35,8 +35,16 @@
 - Las compilaciones limpias produjeron el mismo binario de 310 064 bytes. Las métricas, hashes, versiones y problemas de las pruebas se documentan en [la referencia](docs/lite/BASELINE.md).
 - `tools/build/lite-baseline cf2 --tests` reproduce la preparación, la compilación y las pruebas oficiales en la VM. La ejecución completa pasó 572 pruebas C y 23 de Python. Las salidas se conservan localmente en directorios ignorados por Git.
 
+## Alcance funcional confirmado
+
+- Plataforma experimental para Crazyflie 2.1, control desde Python mediante Crazyradio 2.0 y posición externa genérica adquirida en Python.
+- Tres modos confirmados: velocidad lineal global con yaw, tasas corporales con colectivo y referencias individuales M1–M4.
+- Diseño en [Requisitos](docs/lite/REQUIREMENTS.md), [Arquitectura](docs/lite/ARCHITECTURE.md), [Interfaces](docs/lite/INTERFACES.md), [Seguridad](docs/lite/SAFETY.md) y [Plan de implementación](docs/lite/IMPLEMENTATION_PLAN.md).
+- Se revisaron las rutas originales de CRTP, estimación, PID, supervisor y motores. El diseño propone EKF, PID y supervisión existentes. Los detalles de contrato y seguridad siguen pendientes de aprobación.
+- Validación documental. La compilación y las pruebas de software registradas en la referencia corresponden al firmware original.
+
 ## Pendientes
 
 - Crear `test_firmware.py` en la raíz y distinguir las pruebas de software de las pruebas sobre hardware.
-- Definir el alcance funcional de Lite antes de implementar características.
-- Confirmar la variante física y el perfil de hélices antes de planificar pruebas sobre el dron.
+- Aprobar las decisiones de contrato, interfaz y seguridad del [plan](docs/lite/IMPLEMENTATION_PLAN.md) antes de implementar los tres modos.
+- Confirmar el perfil de hélices del Crazyflie 2.1 antes de planificar pruebas físicas.

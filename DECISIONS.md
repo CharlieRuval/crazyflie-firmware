@@ -15,3 +15,11 @@ Para la primera compilación local se propone reutilizar el lock original de Pix
 ## Entorno adoptado para la referencia cf2
 
 Se conserva el lock de Bitcraze para compilar y se añade un entorno bloqueado para Ruby, SWIG y las dependencias Python de las pruebas oficiales. Ambas instalaciones quedan dentro del repositorio. La referencia usa `cf2_defconfig`, el destino oficial de la familia confirmada, y registra el perfil de hélices que trae por defecto. Los ajustes para la compilación de anfitrión se aplican solo al invocar los targets de pruebas.
+
+## Alcance funcional confirmado
+
+Crazyflie Lite se destina a Crazyflie 2.1 con control desde Python mediante Crazyradio 2.0. El producto ofrecerá tres modos de vuelo y una interfaz de posición externa independiente del modo y del proveedor.
+
+## Propuestas pendientes de aprobación
+
+Reutilizar EKF, PID y supervisión originales. Mantener el PID en cascada para velocidad y adaptar el lazo de tasas para yaw corporal directo. Usar magnitudes adimensionales de mando para colectivo y motores, con límites y escala de salida por aprobar. La política inicial propuesta exige armado explícito y cambio de modo desarmado. El [plan de implementación](docs/lite/IMPLEMENTATION_PLAN.md) recoge las decisiones pendientes sobre marcos, estimación, protocolo, plazos de seguridad y recorte de módulos.

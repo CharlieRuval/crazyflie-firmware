@@ -8,3 +8,7 @@
 - Se registra el bloqueo de autenticación HTTPS al publicar la rama.
 - Se publica la rama `lite` en el fork y se configura su seguimiento de `origin/lite`.
 - Se automatiza la referencia de compilación de `cf2` con Pixi y se documentan sus métricas y pruebas de software.
+
+## Alcance funcional
+
+- Se confirma Crazyflie 2.1 como plataforma y Crazyradio 2.0 como transporte de Python. Se documentan los tres modos de vuelo, la entrada independiente de posición, la arquitectura, los requisitos de seguridad y el plan de implementación.
