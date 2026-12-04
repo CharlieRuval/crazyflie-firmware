@@ -7,7 +7,7 @@
 | 2. Posición y velocidad global | Reutilizar la ruta CRTP de localización, adaptar la validación del flujo y usar EKF y PID en cascada. Alimentar el estimador con trayectorias sintéticas y registros reproducidos. | Posición, velocidad, rumbo y frescura se verifican bajo ruido, latencia, pérdidas y cambios de marco. La respuesta se compara con el PID original en software. |
 | 3. Tasas corporales | Introducir el adaptador de tasas y la entrada de colectivo, reutilizando el PID de tasas y la mezcla. Confirmar las convenciones por eje y la reacción a saturación. | Tasas positivas y negativas verificadas, yaw corporal independiente del objetivo de rumbo y límites de colectivo respetados con todas las combinaciones probadas. |
 | 4. Motores individuales | Añadir el camino de salida atómico, gobernado por el supervisor. Revisar rutas heredadas de sobrescritura, compensación e idle. | Pruebas de mapeo, independencia de canales, valores límite y precedencia de parada pasan con órdenes no nulas, jitter y cambio de modo. |
-| 5. Integración y perfil Lite | Cerrar la API Python y medir memoria, CPU, cola del estimador y latencia. Evaluar exclusiones de módulos un cambio a la vez. | Compilación reproducible, suites de software y pruebas de regresión pasan. Comparar Flash, RAM, CCM y binario con [BASELINE.md](BASELINE.md). Verificar que solo se publican tres modos. |
+| 5. Integración y perfil Lite | Cerrar la API Python y medir memoria, CPU, cola del estimador y latencia. Evaluar exclusiones de tareas, módulos y dependencias un cambio a la vez después de medir sus funciones y dependencias. | Compilación reproducible, suites de software y pruebas de regresión pasan. Comparar Flash, RAM, CCM y binario con [BASELINE.md](BASELINE.md). Verificar que solo se publican tres modos. |
 | 6. Validación física futura | Revisar riesgos y preparar pruebas de radio y banco sin hélices. Evaluar por separado cualquier vuelo posterior. | Autorización explícita de hardware y criterios de aceptación aprobados. |
 
 ## Decisiones para aprobar antes de implementar
@@ -19,3 +19,7 @@
 5. **Recorte posterior.** Decidir compatibilidad con client oficial, Log/Param, servicios de diagnóstico, decks y evitación de colisiones tras auditar sus dependencias.
 
 Las pruebas de software preceden a cualquier actuación real. El banco actual valida el modelo de contrato y ejecuta las suites originales. El banco C ya reproduce fallos del firmware original en [Seguridad](SAFETY.md). Las regresiones deben pasar antes de conceder autoridad de actuación al selector. La integración con los drivers y las pruebas de todos los decoders quedan para las fases correspondientes.
+
+## Línea de trabajo de recursos
+
+Primero inventariar las secciones, símbolos y reservas del perfil `cf2`. A continuación comparar configuraciones equivalentes cambiando un grupo de funcionalidades por vez y medir también heap, pilas, colas, CPU y latencias bajo escenarios reproducibles. Los objetivos orientativos son −20 % de binario y −40 % de RAM principal y de CCM respecto a la referencia original. Flash, CPU y complejidad también deben reducirse. Aceptar cambios solo si las pruebas demuestran conservación de estabilidad, precisión y seguridad. Medir máximos y márgenes antes de ajustar reservas. [Inventario y procedimiento](OPTIMIZATION.md)

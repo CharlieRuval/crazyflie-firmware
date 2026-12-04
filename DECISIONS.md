@@ -33,3 +33,9 @@ El [plan de implementación](docs/lite/IMPLEMENTATION_PLAN.md) enumera los punto
 ## Criterios para revisar la seguridad original
 
 Se mantiene el código original. Las regresiones de seguridad nuevas constituyen un criterio de aceptación antes de habilitar cualquier actuación experimental. Se propone revisar la puerta de salida, la longitud de comandos de armado, la cobertura de parada en todos los estados y la aritmética del watchdog. Quedan por aprobar el plazo de reacción por modo, el alcance de compatibilidad heredada, los signos de la API y el criterio de alineación y salud del rumbo.
+
+## Recursos y correcciones de seguridad
+
+Se amplía el alcance de Lite a reducir binario, Flash, RAM principal, CCM, CPU, tareas, módulos y dependencias innecesarias. Los objetivos orientativos aprobados quedan sujetos a viabilidad: −20 % de binario y −40 % tanto de RAM principal como de CCM frente a la referencia. Se conservan estabilidad, precisión del control y seguridad. Los criterios de medición y los candidatos se registran en [OPTIMIZATION.md](docs/lite/OPTIMIZATION.md).
+
+Las cuatro correcciones se aplican en las rutas existentes de supervisión, watchdog y driver. El perfil actual conserva todos sus componentes y capacidades. Las exclusiones y la reducción de reservas se evaluarán separadamente después de obtener datos de uso y márgenes.

@@ -16,6 +16,12 @@ Crazyflie Lite será una plataforma experimental de control para **Crazyflie 2.1
 
 Se ha aprobado conservar el EKF original, reutilizar CRTP con compatibilidad cuando sea viable y permitir cambios de modo exclusivamente con el dron desarmado.
 
+## Requisitos permanentes de recursos
+
+Reducir el binario, Flash, RAM principal, CCM y carga de CPU. Eliminar tareas, módulos y dependencias innecesarios para simplificar el firmware. Cada reducción debe conservar la estabilidad, la precisión del control y la seguridad.
+
+Objetivos orientativos respecto a [BASELINE.md](BASELINE.md): −20 % de binario, −40 % de RAM principal y −40 % de CCM. La viabilidad queda abierta. Para Flash y CPU se requiere reducir el consumo medido, con umbrales por definir tras medir escenarios representativos. El análisis y el procedimiento de medida están en [OPTIMIZATION.md](OPTIMIZATION.md).
+
 ## Verificación prevista
 
 - **Modo 1.** Usar consignas sintéticas y rumbos conocidos para verificar que un vector global conserva su significado y se transforma una sola vez. Comparar el seguimiento con el PID original.

@@ -46,6 +46,13 @@
 - Documenta las fuentes relevantes.
 - No compartas información privada con servicios externos.
 
+## Optimización de recursos
+
+- Minimiza el tamaño del binario, el uso de Flash, RAM principal y CCM y la carga de CPU. Reduce la complejidad eliminando tareas, módulos y dependencias que se demuestren innecesarios.
+- Usa como objetivos orientativos respecto a la referencia original una reducción del 20 % del binario y del 40 % tanto de RAM principal como de CCM. Verifica su viabilidad con mediciones.
+- Conserva la estabilidad, la precisión del control y la seguridad. Valida cada cambio con compilaciones comparables y pruebas de regresión.
+- Distingue mediciones verificadas de estimaciones. Mide márgenes y picos en cargas representativas antes de dimensionar pilas, heap, buffers o colas.
+
 ## Pruebas
 
 - El firmware deberá disponer de un script de pruebas automatizadas llamado `test_firmware.py` en la raíz del repositorio.

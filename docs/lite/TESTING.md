@@ -39,7 +39,7 @@ La ejecución completa sobre el firmware de `8edf6ff4` aprobó 14 pruebas simula
 
 El SHA-256 de `.config` coincide con la referencia. El SHA-256 de `cf2.bin` es `b768b04077055f108facc8e4e2abe6ae93814bab9f6c7266be466778411f6a6f`. La comparación byte a byte detectó 16 diferencias, todas localizadas en la cadena y los campos numéricos de revisión Git. Los avisos ya documentados de compilación de los bindings (Make, conversiones de puntero) y de NumPy se repitieron. La falta de etiquetas Git produjo el aviso habitual de versión `NA`.
 
-## Resultado de regresiones de seguridad en C
+## Resultado histórico de regresiones de seguridad en C
 
 Sobre el firmware original compilado en `bf98043a`, pasaron la compilación `cf2`, las 14 pruebas simuladas, las 572 pruebas oficiales C y las 23 pruebas oficiales Python. La regresión C nueva ejecutó **35 comprobaciones: 19 aprobadas y 16 fallidas**. La ejecución completa devolvió 1 y las pruebas físicas quedaron sin ejecutar.
 
@@ -54,3 +54,9 @@ Doce fallos corresponden a los cuatro canales con los tres tipos de sobreescritu
 | Compilación limpia con 24 trabajos | 10,379–13,558 s | 9,883 s |
 
 El SHA-256 de `.config` coincide con [BASELINE.md](BASELINE.md). El binario tiene SHA-256 `e54e6e572f4dd61405686b624a51f4d8d9d14c3abc9b17e25caf93a70c7217eb`. La comparación con la referencia local limitó las diferencias a los campos de revisión Git y al indicador de árbol modificado, ya que el runner estaba en edición al compilar.
+
+## Resultado tras las correcciones de seguridad
+
+`python3 -B test_firmware.py` devolvió **0**. Pasaron 14 pruebas simuladas, 572 pruebas C oficiales, 23 pruebas Python oficiales y **43 comprobaciones C de seguridad**. Las 43 incluyen las 35 del banco original y ocho nuevas comprobaciones de bordes del watchdog, prioridad de emergencia y recuperación. El informe conserva el estado `not_run` para el hardware.
+
+Con el mismo `cf2_defconfig` y la toolchain de la referencia, la compilación limpia tardó 9,786 s. El binario y Flash aumentaron 160 B y la RAM principal aumentó 32 B. El uso de CCM se mantuvo. El desglose de secciones, los denominadores y el inventario por módulo están en [OPTIMIZATION.md](OPTIMIZATION.md).

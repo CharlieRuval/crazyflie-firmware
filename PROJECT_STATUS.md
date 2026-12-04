@@ -56,7 +56,14 @@
 - El banco C registra 19 comprobaciones aprobadas y 16 fallidas sobre el firmware original. Reprodujo salidas de PWM simuladas distintas de cero durante la parada con sobreescrituras, un armado por entrada de longitud incompleta, una parada sin efecto inmediato en `Landed` y dos fallos de borde del watchdog. Las correcciones quedan propuestas en [SAFETY.md](docs/lite/SAFETY.md).
 - Pasaron 14 pruebas simuladas y las 572 pruebas oficiales C y 23 de Python. La compilación mantuvo tamaño y uso de memoria de la referencia. La ejecución completa devuelve 1 por las regresiones nuevas.
 
+## Correcciones de seguridad e inventario de recursos
+
+- Se corrigieron las sobreescrituras durante la parada, la prioridad de emergencia, el armado incompleto y los bordes del watchdog. Pasaron 43 regresiones C de seguridad (35 originales y ocho nuevas), 14 simuladas, 572 oficiales C y 23 oficiales Python. Los ensayos físicos siguen sin ejecutar.
+- Se incorporaron los objetivos orientativos de reducción del 20 % del binario y 40 % tanto de RAM principal como de CCM. El [inventario de recursos](docs/lite/OPTIMIZATION.md) mide el firmware corregido y documenta candidatos, estimaciones y un procedimiento de medición dinámica.
+- Frente a la referencia, el firmware corregido añade 160 B de binario, 160 B de Flash y 32 B de RAM principal. CCM queda en 55 640 B. Se conservó la configuración original y no se excluyeron componentes.
+
 ## Pendientes
 
-- Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), y revisar las correcciones propuestas. Las regresiones de seguridad deben aprobarse antes de habilitar nuevas rutas de actuación.
+- Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), incluidos los plazos operativos y la validación futura de los demás decodificadores.
+- Evaluar las exclusiones candidatas y medir dinámicamente CPU, heap, pilas y colas antes de redimensionar reservas, con autorización previa para cualquier ensayo físico.
 - Confirmar el perfil de hélices del Crazyflie 2.1 antes de planificar pruebas físicas.

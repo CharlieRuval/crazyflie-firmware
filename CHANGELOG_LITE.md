@@ -22,3 +22,8 @@
 
 - Se documentan las convenciones, el rumbo inicial, la reutilización de CRTP y los criterios temporales.
 - Se añade un banco C de supervisor y motores con salida PWM simulada. Las regresiones reproducen fallos del firmware original y el informe mantiene su estado fallido.
+
+## Correcciones de seguridad y alcance de optimización
+
+- La parada prevalece sobre las sobreescrituras de diagnóstico y se aplica también desde el estado aterrizado. Se rechazan solicitudes de armado incompletas y se corrigen la activación y el cálculo de antigüedad del watchdog.
+- Se amplía la cobertura de regresión en C y se registra el inventario MAP/ELF y los objetivos permanentes de reducción de recursos.
