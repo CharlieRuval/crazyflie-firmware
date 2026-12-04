@@ -38,3 +38,8 @@
 
 - Se añaden regresiones de contrato y pruebas en C del decoder de velocidad global y el PID original, con salidas en memoria.
 - Se miden dos perfiles experimentales de `cf2` con cambios de Kconfig y suites aplicables sin habilitar actuación.
+
+## Consolidación del perfil Lite
+
+- Se añaden exclusiones seleccionables de controladores, estimación complementaria, servicios de decks y High Level Commander, con comparación aislada y acumulada.
+- Se documentan las métricas verificadas, las pruebas omitidas por Kconfig y las propuestas pendientes para el contrato del modo 1.

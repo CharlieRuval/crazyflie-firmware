@@ -74,6 +74,13 @@
 - Se documentaron los criterios propuestos de disponibilidad y validez del EKF, alineación de rumbo, edad de datos y pérdida de autoridad. Ningún modo nuevo ejecuta actuación en firmware.
 - Pasaron 696 comprobaciones en el original y las 677 y 565 aplicables a `sin-loco` y `xyz`. El perfil `xyz` redujo frente a la referencia 11,15 % de binario, 5,59 % de RAM principal y 26,67 % de CCM. Los perfiles experimentales se reproducen con `test_firmware.py --profile`. El perfil por defecto sigue siendo el original. [Pruebas](docs/lite/TESTING.md) · [Inventario y experimentos](docs/lite/OPTIMIZATION.md)
 
+## Perfil mínimo Lite y especificación del modo 1
+
+- Se compararon el perfil completo, los cuatro recortes aislados sobre `xyz` y la cadena acumulada. Se publica `--profile lite` como perfil explícito. El valor por defecto sigue siendo `original`.
+- El binario Lite mide 187 032 B. Frente a la referencia reduce 39,68 % de binario, 39,74 % de Flash, 25,21 % de RAM principal y 31,39 % de CCM. Se conservan las reservas de heap y las capacidades de pilas y colas. [Mediciones y dependencias](docs/lite/OPTIMIZATION.md)
+- Pasaron las suites aplicables, incluidas las regresiones de seguridad y las pruebas de recuperación y vigencia del estimador. Las omisiones por configuración figuran en [TESTING.md](docs/lite/TESTING.md).
+- Las convenciones Python y los criterios verificables de rumbo, salud del EKF, orden y frescura quedaron documentados para aprobación. No se habilitó un modo de vuelo ni se usó hardware.
+
 ## Pendientes
 
 - Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), incluidos los plazos operativos y la validación futura de los demás decodificadores.

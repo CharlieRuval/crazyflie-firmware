@@ -126,3 +126,55 @@ Los perfiles excluyen componentes mediante Kconfig de forma experimental. El per
 Respecto al perfil original de esta fase, `sin-loco` ahorra 19 584 B de binario y Flash, 2 352 B de RAM principal y 14 840 B de CCM. `xyz` ahorra 35 400 B de binario y Flash, 5 784 B de RAM principal y 14 840 B de CCM. Son deltas de compilaciones comparables. Respecto a la referencia histórica, `xyz` reduce binario un 11,15 %, Flash un 11,17 %, RAM principal un 5,59 % y CCM un 26,67 %. Los objetivos orientativos del 20 % de binario y 40 % de cada región de RAM siguen pendientes.
 
 Las suites aplicables de ambas variantes pasaron. Kconfig excluye de la ejecución oficial las pruebas específicas de los decks retirados. La carga dinámica de CPU y la precisión del control siguen sin medir. [Cobertura por perfil](TESTING.md)
+
+## Consolidación del perfil Lite
+
+`--profile lite` combina los cuatro fragmentos siguientes sobre `xyz`. Los perfiles `pid`, `ekf`, `decks` y `sin-hlc` aplican cada fragmento de forma individual sobre el mismo `xyz`. El perfil completo sigue disponible como `original` y es el valor por defecto.
+
+| Fragmento | Exclusión y dependencias revisadas |
+|---|---|
+| [PID](../../configs/lite-experimental/pid.conf) | `CONFIG_LITE_PID_ONLY` requiere la selección PID. Kbuild y el selector omiten INDI, Mellinger, Brescianini, Lee y el lazo de posición INDI. Se conservan identificadores heredados y el PID no se reinicia ante intentos de seleccionar una alternativa ausente. |
+| [EKF](../../configs/lite-experimental/ekf.conf) | `CONFIG_LITE_EKF_ONLY` requiere Kalman seleccionado, con UKF deshabilitado. Excluye el estimador complementario y su estimador de altitud. El UKF ya estaba fuera de `xyz` y no se contabiliza como ahorro nuevo. Se conservan IDs de análisis y el EKF permanece seleccionado ante una petición de alternativa. El EKF, su tarea, entradas de IMU y la ruta de XYZ siguen activos en la configuración. |
+| [Decks](../../configs/lite-experimental/decks.conf) | Deshabilita Active Marker, AI, BCCam, Buzz, Color LED, LED Ring, RPM de deck y microSD. Se conserva CRTP de radio y USB, así como CPX existente cuando su configuración es independiente de los decks. Se conservan Flow, ToF, Multi-ranger, OA, ambas pilas de sensores internos y `CONFIG_DECK_SUPERVISOR`. No se excluyeron posibles fuentes de respaldo o protecciones sin una decisión sobre su uso. |
+| [High Level Commander](../../configs/lite-experimental/sin-hlc.conf) | Desactiva los comandos de trayectoria y su almacenamiento. El enlace mantiene el planificador cuando lo exige la prueba de App API. En el candidato se protegen las llamadas desde Commander, estabilizador y el estado del supervisor. Se conserva la validación del supervisor sobre las consignas de bajo nivel y el permiso final de motores. |
+
+La prueba de enlace inicial sin High Level Commander detectó que `crtpCommanderBlock()` vive dentro de ese servicio. Su llamada quedó en la misma rama que el consumo del planificador. La comprobación `supervisorCanFly()` y la sustitución por una consigna nula permanecen fuera de esa rama. Se verifican los símbolos retenidos y los recursos con los MAP/ELF efectivamente generados. No se modificaron las capacidades de pilas, heap, colas ni buffers. La desaparición de reservas de servicios excluidos es un efecto de dejar de enlazarlos.
+
+La inspección de ELF confirma que `controllerPid`, `estimatorKalman`, `kalmanCoreUpdateWithPosition`, `crtpInit`, `locSrvInit`, `supervisorAreMotorsAllowedToRun` y `motorsStop` permanecen en Lite. En la variante acumulada dejan de retenerse `controllerMellinger`, `estimatorComplementary`, `crtpCommanderHighLevelInit`, `trajectories_memory`, `tdoaEngineState` y `lighthouseCoreTask`. En el perfil completo se verificó que el registro e inicialización de High Level Commander siguen enlazados. El ELF mantiene **30 000 B** de heap, **960 B** en el almacenamiento de la cola de medidas y **1 800 B** en cada pila estática de Kalman y estabilizador. [Kconfig de control y estimación](../../src/modules/src/Kconfig) · [Commander de Bitcraze](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/functional-areas/sensor-to-control/commanders_setpoints/)
+
+### Resultados medidos
+
+| Perfil | Binario (B) | Flash (B) | RAM principal (B) | CCM (B) | Compilación limpia |
+|---|---:|---:|---:|---:|---:|
+| [Referencia histórica](BASELINE.md) | 310 064 | 309 608 | 102 764 | 55 640 | 10,379–13,558 s |
+| `original` | 310 880 | 310 424 | 102 804 | 55 640 | 10,855 s |
+| `xyz` | 275 480 | 275 024 | 97 020 | 40 800 | 8,431 s |
+| `pid` | 257 552 | 257 096 | 95 684 | 40 800 | 8,256 s |
+| `ekf` | 273 744 | 273 288 | 96 920 | 40 800 | 8,644 s |
+| `decks` | 217 980 | 217 524 | 84 840 | 38 272 | 6,423 s |
+| `sin-hlc` | 264 212 | 263 756 | 90 472 | 40 704 | 9,255 s |
+| `pid-ekf` | 255 816 | 255 360 | 95 584 | 40 800 | 8,365 s |
+| `pid-ekf-decks` | 198 316 | 197 860 | 83 404 | 38 272 | 9,152 s |
+| `lite` | 187 032 | 186 576 | 76 856 | 38 176 | 5,995 s |
+
+| Cambio medido | Ahorro de binario (B) | Ahorro de Flash (B) | Ahorro de RAM (B) | Ahorro de CCM (B) |
+|---|---:|---:|---:|---:|
+| `xyz` → `pid` | 17 928 | 17 928 | 1 336 | 0 |
+| `xyz` → `ekf` | 1 736 | 1 736 | 100 | 0 |
+| `xyz` → `decks` | 57 500 | 57 500 | 12 180 | 2 528 |
+| `xyz` → `sin-hlc` | 11 268 | 11 268 | 6 548 | 96 |
+| `xyz` → `pid-ekf` | 19 664 | 19 664 | 1 436 | 0 |
+| `xyz` → `pid-ekf-decks` | 77 164 | 77 164 | 13 616 | 2 528 |
+| `xyz` → `lite` | 88 448 | 88 448 | 20 164 | 2 624 |
+
+Para separar el efecto incremental de los fragmentos se ejecutó también `xyz → pid → pid-ekf → pid-ekf-decks → lite`. Estos son los deltas consecutivos medidos, que pueden diferir de los deltas aislados debido al enlace y las secciones compartidas.
+
+| Paso acumulado | Binario (B) | Flash (B) | RAM principal (B) | CCM (B) |
+|---|---:|---:|---:|---:|
+| `xyz` → `pid` | 17 928 | 17 928 | 1 336 | 0 |
+| `pid` → `pid-ekf` | 1 736 | 1 736 | 100 | 0 |
+| `pid-ekf` → `pid-ekf-decks` | 57 500 | 57 500 | 12 180 | 2 528 |
+| `pid-ekf-decks` → `lite` | 11 284 | 11 284 | 6 548 | 96 |
+
+Frente a la referencia histórica, Lite reduce **39,68 % el binario, 39,74 % la Flash, 25,21 % la RAM principal y 31,39 % la CCM**.
+Se supera el objetivo orientativo de binario. Los objetivos del 40 % para RAM principal y CCM siguen pendientes. El perfil completo conserva los tamaños de la fase anterior. La única diferencia en su configuración efectiva es que la nueva opción de High Level Commander figura activada explícitamente.

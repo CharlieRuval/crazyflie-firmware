@@ -31,3 +31,7 @@ La entrada XYZ y su base de pruebas se completaron como paso independiente de la
 ## Hito de validación del modo 1
 
 El flujo original de consigna global y PID pasó pruebas de anfitrión con estados sintéticos. Antes de integrar un comando Lite de velocidad, aprobar los criterios de disponibilidad del EKF, alineación y frescura, y validar el rechazo de paquetes inválidos antes del controlador. Los resultados de configuración de decks son experimentales. Cualquier adopción exige revisar su cobertura y demostrar estabilidad, precisión y seguridad. [Criterios del modo 1](INTERFACES.md) · [Pruebas](TESTING.md) · [Experimentos](OPTIMIZATION.md)
+
+## Validación de exclusiones del perfil Lite
+
+Se introduce un perfil `lite` explícito, derivado de `xyz`, y variantes que aíslan los cambios de controladores, estimadores, decks y High Level Commander. El perfil completo sigue como referencia obligatoria. Las decisiones de modo 1 presentadas para aprobación se recogen en [Interfaces](INTERFACES.md). Integrar autorización y recepción de consignas de modo 1 queda para una fase posterior.

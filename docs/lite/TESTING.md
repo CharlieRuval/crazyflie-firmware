@@ -94,3 +94,42 @@ El host GCC emite un aviso en `fullStateDecoder()` al compilar la unidad de trad
 | `xyz` | 19 | 7 | 441 | 23 | 43 | 20 | 12 | **565** |
 
 El perfil original conserva las 679 comprobaciones anteriores y suma 17 nuevas. Los 19 casos específicos de TWR y TDoA quedan fuera del flujo oficial de `sin-loco`. En `xyz` quedan fuera además 112 casos específicos de Lighthouse. Son omisiones de configuración, sin fallos en las suites que se ejecutaron. Las pruebas Python originales y los bancos C de seguridad, localización y modo 1 pasan en las tres configuraciones. Las pruebas físicas quedaron sin ejecutar.
+
+## Perfil Lite y disponibilidad del EKF
+
+El oráculo de pruebas del modo 1 añade cuatro casos de disponibilidad, alineación, reinicio, edades independientes y validez numérica. Se verifica la recuperación con evidencia de la nueva generación. Los umbrales del oráculo son valores sintéticos, sin aplicación al firmware. Los candidatos con PID exclusivo añaden una prueba C de rechazo de la selección de un controlador alternativo.
+
+Ejecutar desde la raíz con Pixi, uno a la vez porque las suites oficiales usan la ruta temporal `build/`.
+
+```bash
+for profile in original xyz pid ekf decks sin-hlc pid-ekf pid-ekf-decks lite; do
+    python3 -B test_firmware.py --profile "$profile"
+done
+```
+
+Durante la preparación se corrigieron dos problemas del banco: una ejecución coincidió con una edición del script y el test del selector se compilaba también en perfiles con bindings de controladores alternativos distintos en anfitrión. Las ejecuciones finales usan un script estable y enlazan el selector solo donde aplica la prueba PID exclusiva.
+
+### Exclusiones justificadas
+
+Todos los candidatos parten de `xyz`. Kconfig deja fuera de sus suites oficiales C 131 casos de controladores de decks de posicionamiento excluidos.
+
+- Loco, TWR y TDoA (19 casos). Archivos `test_lps_twr_tag.c` y `test_tdoaEngine.c`.
+- Lighthouse (112 casos). Archivos `test_lighthouse_core.c`, `test_lighthouse_deck_flasher.c`, `test_lighthouse_storage.c`, `test_lighthouse_geometry.c`, `test_pulse_processor.c`, `test_pulse_processor_v1.c` y `test_pulse_processor_v2.c`.
+
+Los casos y archivos permanecen en la suite del perfil completo. Las pruebas autónomas de BCCam, encuadre CPX, planificador y controladores alternativos que admite el entorno anfitrión siguen ejecutándose según su configuración de pruebas. Su resultado no implica que esos servicios estén enlazados en Lite. Las pruebas físicas siguen fuera de la ejecución.
+
+### Suites ejecutadas
+
+| Perfil | Modelo Python | Cliente XYZ | C oficiales | Python oficiales | C seguridad | C localización | C modo 1 | Total aprobado |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `original` | 23 | 7 | 572 | 23 | 43 | 20 | 12 | 700 |
+| `xyz` | 23 | 7 | 441 | 23 | 43 | 20 | 12 | 569 |
+| `pid` | 23 | 7 | 441 | 23 | 43 | 20 | 13 | 570 |
+| `ekf` | 23 | 7 | 441 | 23 | 43 | 20 | 12 | 569 |
+| `decks` | 23 | 7 | 441 | 23 | 43 | 20 | 12 | 569 |
+| `sin-hlc` | 23 | 7 | 441 | 23 | 43 | 20 | 12 | 569 |
+| `pid-ekf` | 23 | 7 | 441 | 23 | 43 | 20 | 13 | 570 |
+| `pid-ekf-decks` | 23 | 7 | 441 | 23 | 43 | 20 | 13 | 570 |
+| `lite` | 23 | 7 | 441 | 23 | 43 | 20 | 13 | 570 |
+
+Todas las ejecuciones finales de `test_firmware.py` devolvieron 0. [Mediciones por perfil](OPTIMIZATION.md)
