@@ -230,3 +230,77 @@ class ContractTests(unittest.TestCase):
         self.send("disarm")
         self.model.tick()
         self.assertEqual(self.motors.history[-2:], [tuple(MOTORS.values()), STOPPED])
+
+    def select_velocity(self):
+        self.send("select", mode="velocity")
+        self.setpoint("velocity", VELOCITY)
+        self.model.tick()
+
+    def arm_velocity(self):
+        self.select_velocity()
+        self.position()
+        self.send("arm")
+        self.model.tick()
+        self.assertTrue(self.model.armed)
+
+    def test_mode1_waits_for_fresh_position_before_arming(self):
+        self.select_velocity()
+        self.send("arm")
+        self.model.tick()
+        self.assertFalse(self.model.armed)
+        self.clock.advance(250)
+        self.position(captured_ms=0)
+        self.setpoint("velocity", VELOCITY)
+        self.send("arm")
+        self.model.tick()
+        self.assertFalse(self.model.armed)
+        self.assertIsNone(self.model.position_time)
+        self.assertEqual(self.motors.values, STOPPED)
+
+    def test_mode1_rejects_bad_axis_or_partial_command_without_renewal(self):
+        self.arm_velocity()
+        self.clock.advance(1)
+        for axis in VELOCITY:
+            for bad in (float("nan"), float("inf"), -float("inf"), 99, True):
+                with self.subTest(axis=axis, bad=bad):
+                    self.setpoint("velocity", VELOCITY | {axis: bad})
+        self.setpoint("velocity", {"vx": 0.1, "vy": 0.2})
+        self.model.tick()
+        self.assertEqual(self.model.command_time, 0)
+        self.assertEqual(self.motors.values, STOPPED)
+
+    def test_mode1_reordered_positions_do_not_move_capture_watermark(self):
+        self.clock.advance(10)
+        self.arm_velocity()
+        self.clock.advance(10)
+        self.position(captured_ms=8)
+        self.position(captured_ms=10)
+        self.position(sequence=1)
+        self.model.tick()
+        self.assertEqual(self.model.position_time, 10)
+        self.position()
+        self.model.tick()
+        self.assertEqual(self.model.position_time, 20)
+
+    def test_mode1_position_does_not_keep_expired_command_authorized(self):
+        self.arm_velocity()
+        self.clock.advance(100)
+        self.position()
+        self.model.tick()
+        self.assertTrue(self.model.position_is_fresh())
+        self.assertFalse(self.model.armed)
+        self.assertEqual(self.motors.values, STOPPED)
+
+    def test_mode1_stop_overrides_valid_reference_and_fresh_position(self):
+        self.arm_velocity()
+        self.clock.advance(1)
+        self.position()
+        self.setpoint("velocity", VELOCITY)
+        self.send("stop")
+        self.setpoint("velocity", VELOCITY)
+        self.send("arm")
+        self.model.tick()
+        self.assertTrue(self.model.position_is_fresh())
+        self.assertTrue(self.model.emergency)
+        self.assertFalse(self.model.armed)
+        self.assertEqual(self.motors.values, STOPPED)

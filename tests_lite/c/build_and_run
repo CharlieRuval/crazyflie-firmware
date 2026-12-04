@@ -37,6 +37,16 @@ localization)
         -lm -o "$output/localization_regression"
     "$output/localization_regression"
     ;;
+mode1)
+    dsp=vendor/CMSIS/CMSIS/DSP
+    gcc "${flags[@]}" -Isrc/modules/src/controller -Isrc/modules/interface/controller \
+        -I"$dsp/Include" tests_lite/c/host_assert.c tests_lite/c/mode1_decoder_fixture.c \
+        tests_lite/c/mode1_regression.c tests_lite/c/supervisor_fixture.c \
+        src/modules/src/controller/{attitude_pid_controller,position_controller_pid}.c \
+        src/utils/src/{pid,filter,num}.c -lm -o "$output/mode1_regression"
+    "$output/mode1_regression"
+    ;;
+
 *)
     echo "Suite C desconocida: $3" >&2
     exit 2

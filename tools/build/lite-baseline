@@ -1,13 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ ! "${1:-}" =~ ^(cf2|cf21bl|bolt|tag|flapper)$ || $# -gt 2 || ( $# -eq 2 && "$2" != --tests ) ]]; then
-    echo "Uso: $0 {cf2|cf21bl|bolt|tag|flapper} [--tests]" >&2
+usage() {
+    echo "Uso: $0 {cf2|cf21bl|bolt|tag|flapper} [--tests] [--profile {sin-loco|xyz}]" >&2
     exit 2
-fi
+}
+
+[[ "${1:-}" =~ ^(cf2|cf21bl|bolt|tag|flapper)$ ]] || usage
 platform=$1
+shift
+with_tests=false
+profile=original
+while (( $# )); do
+    case "$1" in
+        --tests) with_tests=true; shift ;;
+        --profile)
+            [[ "$platform" == cf2 && "${2:-}" =~ ^(sin-loco|xyz)$ ]] || usage
+            profile=$2
+            shift 2
+            ;;
+        *) usage ;;
+    esac
+done
 cd "$(git rev-parse --show-toplevel)"
-if [[ ${2:-} == --tests && ( -e build || -L build ) ]]; then
+if $with_tests && [[ -e build || -L build ]]; then
     echo "Las pruebas oficiales requieren que la ruta build esté libre." >&2
     exit 2
 fi
@@ -39,7 +55,7 @@ if [[ -z "$submodules" ]] || grep -q '^[+-U]' <<< "$submodules"; then
     exit 1
 fi
 
-run=$(mktemp -d "$cache/$platform.XXXXXXXX")
+run=$(mktemp -d "$cache/$platform.$profile.XXXXXXXX")
 out="$run/build"
 jobs=$(nproc)
 echo "Resultados en $run"
@@ -48,7 +64,7 @@ echo "Resultados en $run"
     printf '%s\n' "$submodules"
     sha256sum pixi.lock
     "$pixi" --version
-    printf 'config=%s_defconfig jobs=%s\n' "$platform" "$jobs"
+    printf 'config=%s_defconfig profile=%s jobs=%s\n' "$platform" "$profile" "$jobs"
 } > "$run/environment.log"
 
 "$pixi" install --locked
@@ -60,12 +76,24 @@ echo "Resultados en $run"
     arm-none-eabi-size --version | sed -n "1p"
 ' | tee -a "$run/environment.log"
 "$pixi" run --locked make KBUILD_OUTPUT="$out" "${platform}_defconfig" 2>&1 | tee "$run/config.log"
+if [[ "$profile" != original ]]; then
+    fragment="configs/lite-experimental/$profile.conf"
+    "$pixi" run --locked bash scripts/kconfig/merge_config.sh -m -O "$out" "$out/.config" "$fragment" \
+        2>&1 | tee -a "$run/config.log"
+    "$pixi" run --locked make KBUILD_OUTPUT="$out" olddefconfig 2>&1 | tee -a "$run/config.log"
+    while IFS= read -r setting; do
+        if ! grep -Fxq -- "$setting" "$out/.config"; then
+            echo "Kconfig no aplicó: $setting" >&2
+            exit 1
+        fi
+    done < "$fragment"
+fi
 TIMEFORMAT='Tiempo de compilación: %3R s reales'
 { time "$pixi" run --locked make KBUILD_OUTPUT="$out" -j"$jobs"; } 2>&1 | tee "$run/build.log"
 sha256sum "$out/.config" "$out/$platform.bin" | tee "$run/checksums.log"
 stat -c 'Tamaño del binario: %s bytes' "$out/$platform.bin" | tee "$run/binary.log"
 
-if [[ ${2:-} == --tests ]]; then
+if $with_tests; then
     test_env="$PWD/tools/build/lite-test-env"
     "$pixi" install --locked --manifest-path "$test_env/pixi.toml"
     export LITE_TEST_PREFIX="$test_env/.pixi/envs/default"

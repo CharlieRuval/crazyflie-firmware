@@ -92,9 +92,12 @@ def c_host_suite(directory, config, timeout, name):
     )
 
 
-def official_suites(directory, timeout, include_host=False):
+def official_suites(directory, timeout, include_host=False, profile='original'):
     log = directory / "official.log"
-    execution = run([str(ROOT / "tools/build/lite-baseline"), "cf2", "--tests"], log, timeout)
+    command = [str(ROOT / "tools/build/lite-baseline"), "cf2", "--tests"]
+    if profile != "original":
+        command.extend(("--profile", profile))
+    execution = run(command, log, timeout)
     text = log.read_text(errors="replace")
     output = re.search(r"^Resultados en (.+)$", text, re.MULTILINE)
     artifacts = Path(output[1]) if output else None
@@ -148,7 +151,7 @@ def official_suites(directory, timeout, include_host=False):
             link.unlink()
     if include_host:
         config = artifacts / "build/include/generated" if artifacts else None
-        for host_suite in ("safety", "localization"):
+        for host_suite in ("safety", "localization", "mode1"):
             key = f"c_{host_suite}"
             if config and (config / "autoconf.h").is_file() and build_ok:
                 suites[key] = c_host_suite(directory, config, timeout, host_suite)
@@ -162,18 +165,22 @@ def official_suites(directory, timeout, include_host=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=("all", "simulated", "official"), default="all")
+    parser.add_argument("--profile", choices=("original", "sin-loco", "xyz"), default="original")
     parser.add_argument("--json", type=Path, help="ruta del informe JSON")
     parser.add_argument("--timeout", type=float, default=600, help="segundos por subproceso")
     args = parser.parse_args()
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error("--timeout requiere un número finito positivo")
 
+    if args.suite == "simulated" and args.profile != "original":
+        parser.error("--profile requiere una suite con compilación")
+
     CACHE.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix="test-run.", dir=CACHE))
     suites = {
         name: result("not_run", reason="Suite no seleccionada") for name in (
             "simulated", "python_position", "build_cf2", "official_c", "official_python",
-            "official_runner", "c_safety", "c_localization",
+            "official_runner", "c_safety", "c_localization", "c_mode1",
         )
     }
     suites["hardware"] = result("not_run", reason="La ejecución solo admite pruebas de software")
@@ -184,7 +191,9 @@ def main():
                 directory, args.timeout, "test_external_position.py", "python-position",
             )
         if args.suite in ("all", "official"):
-            suites.update(official_suites(directory, args.timeout, include_host=args.suite == "all"))
+            suites.update(official_suites(
+                directory, args.timeout, include_host=args.suite == "all", profile=args.profile,
+            ))
     except KeyboardInterrupt:
         interrupted = True
     else:
@@ -194,10 +203,10 @@ def main():
         "simulated": ("simulated", "python_position"),
         "official": ("build_cf2", "official_c", "official_python", "official_runner"),
     }
-    selected = (*required["simulated"], *required["official"], "c_safety", "c_localization") if args.suite == "all" else required[args.suite]
+    selected = (*required["simulated"], *required["official"], "c_safety", "c_localization", "c_mode1") if args.suite == "all" else required[args.suite]
     passed = not interrupted and all(suites[name]["status"] == "passed" for name in selected)
     report = {
-        "schema_version": 1, "selection": args.suite, "passed": passed,
+        "schema_version": 1, "selection": args.suite, "profile": args.profile, "passed": passed,
         "interrupted": interrupted, "timeout_seconds": args.timeout, "suites": suites,
     }
     destination = args.json if args.json else directory / "report.json"
