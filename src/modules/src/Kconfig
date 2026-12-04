@@ -66,6 +66,10 @@ config LITE_MODE1_DIAGNOSTICS
         Exercise the isolated contract during the existing startup tests
         and publish read-only diagnostics. Adds no command or motor path.
 
+config LITE_RESOURCE_TELEMETRY
+    bool "Expose read-only dynamic resource measurements for the Lite bench"
+    depends on LITE_MODE1_DIAGNOSTICS
+
 config ESTIMATOR_KALMAN_ENABLE
     bool "Enable Kalman Estimator"
     default y

@@ -56,6 +56,10 @@
 
 #include <stdint.h>
 
+#ifdef __firmware__
+#include "autoconf.h"
+#endif
+
 #include "config.h"
 #include "cfassert.h"
 /*-----------------------------------------------------------
@@ -105,6 +109,9 @@ to exclude the API function. */
 #define INCLUDE_vTaskDelay				1
 #define INCLUDE_uxTaskGetStackHighWaterMark 1
 #define INCLUDE_xTaskGetIdleTaskHandle 1
+#ifdef CONFIG_LITE_RESOURCE_TELEMETRY
+#define INCLUDE_xTaskGetHandle 1
+#endif
 #define INCLUDE_xTimerPendFunctionCall 1
 
 #define configUSE_MUTEXES 1

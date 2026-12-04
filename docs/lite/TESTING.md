@@ -177,3 +177,38 @@ Dos casos adicionales en `c_mode1` recorren la referencia desde el contrato C ha
 | `original` | 749 | 3 | 1 | **753** |
 
 En ambos perfiles se conservan las 43 regresiones de seguridad. Las exclusiones oficiales de Lighthouse y Loco de Lite siguen siendo las mismas. En el desensamblado Lite se comprobó la llamada de `stabilizerTest` a `liteMode1SelfTest`. El banco de software confirma el orden de las transiciones y la prioridad del supervisor, y la ejecución del camino de arranque en el microcontrolador sigue sin probarse.
+
+## Diagnóstico físico sin hélices
+
+El perfil habitual de `test_firmware.py` ejecuta solo software. El diagnóstico físico exige la URI exacta ya configurada y autorización expresa tras confirmar las intervenciones del apartado de seguridad. Pixi ya incluye `cflib` 0.1.31 en el lock. La detección USB se hace primero con `lsusb -d 1915:7777` en la VM, sin buscar drones. La enumeración USB y el permiso para abrir el dongle son comprobaciones distintas.
+
+```bash
+python3 -B test_firmware.py --suite physical --radio-uri "$URI_CONFIRMADA" \
+    --confirm-no-propellers --json .cache/crazyflie-lite/physical.json
+```
+
+El informe registra la URI confirmada, identidad y versión devueltas por el firmware, versión de cflib, cierre del enlace, errores, 30 ecos con tamaño fijo y una ventana de telemetría de 5 s nominalmente a 10 Hz. Se guarda cada RTT válido, mediana, percentil 95 por rango más próximo y desviación típica poblacional. El contador de ecos sin respuesta dentro del plazo es pérdida observada de transacciones y no distingue radio, USB, sistema operativo ni tareas del firmware. La frecuencia recibida es el número de tramas válidas dividido por la duración observada. Se conservan el timestamp de firmware de 24 bits y el tiempo monotónico relativo de recepción. Para repetir, anotar distancia, canal, tasa, deck, batería y marco de ensayo, y cerrar los demás clientes antes de empezar. La conexión y el cierre de software se registran por separado de una desconexión provocada o de una reconexión.
+
+### Validación posterior de la imagen Lite en el STM32
+
+1. Confirmar que el firmware instalado y el modelo se identifican y conservar la referencia física con el equipo inmóvil, sin hélices y con el deck documentado. Preparar una copia local de la versión oficial `cf2` a la que se podría volver.
+2. Compilar con `tools/build/lite-baseline cf2 --profile lite-resources`. Guardar commit, configuración, SHA-256, ELF y MAP. Mantener `lite` como perfil de regresión y repetir los ensayos con condiciones y tasas equivalentes.
+3. Tras autorización específica de flasheo, usar el bootloader de radio por la URI confirmada y seleccionar el binario `cf2.bin` para el destino `stm32-fw`. La actualización de nRF, Crazyradio o deck se trata por separado. Tras reiniciar, verificar versión, telemetría, autoprueba y que el equipo permanezca sin hélices y desarmado.
+4. Si el arranque falla, detener los ensayos. Con autorización, entrar en modo frío de recuperación con el equipo aislado de otros Crazyflies, seleccionar una versión oficial compatible en CFclient y esperar el fin de programación antes de reiniciar. Repetir primero el diagnóstico de lectura. [Flasheo oficial](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/building-and-flashing/build/) · [Recuperación oficial](https://www.bitcraze.io/documentation/repository/crazyflie-clients-python/master/userguides/recovery-mode/)
+
+Las pruebas de protocolo sin hardware verifican el bloqueo de puertos de actuación, el filtrado de respuestas de identificación y el borrado del bloque temporal propio. La validación en anfitrión no mide el enlace USB o radio. El ensayo físico se realizó tras confirmar las intervenciones. Las mediciones se registran abajo.
+
+### Referencia física del 4 de diciembre de 2026
+
+Crazyflie 2.1 inmóvil, sin hélices, en Ubuntu sobre VMware, con Crazyradio 2.0 y canal 80 a 2 Mbit/s. La distancia y la instalación efectiva del deck durante el ensayo no se midieron. USB enumeró `1915:7777` con descriptor `bcdDevice 5.02`. El dispositivo solo era legible inicialmente desde la cuenta. Se verificó una ACL de lectura y escritura temporal aplicada por el usuario al nodo. Tras apagar el dron y desconectar el Crazyradio, se comprobó que desapareció el nodo y, con él, la ACL.
+
+El Crazyflie informó firmware **`2026.08 +4`** y protocolo **12** en las dos conexiones. Cada corrida creó y borró su bloque de log y cerró el transporte. No se registraron errores de enlace ni expiró el plazo global.
+
+| Corrida | Ecos recibidos | Mediana RTT | p95 RTT | Desviación RTT | Telemetría | Batería |
+|---|---:|---:|---:|---:|---:|---:|
+| Inicial | 30/30 | 3,982 ms | 5,042 ms | 0,498 ms | 50 tramas en 5 s | 4,138 V |
+| Reconexión | 30/30 | 4,024 ms | 4,826 ms | 0,484 ms | 50 tramas en 5 s | 4,128–4,133 V |
+
+Se observó aceleración Z de **0,996 a 1,002 g** y giro Z de **−0,376 a +0,395 °/s** en conjunto, con valores redondeados. La lectura `stabilizer.estimator = 1` en la reconexión corresponde al estimador complementario de la enumeración del firmware. El valor cero de `kalman.varPX` no permite evaluar el EKF. El TOC no ofreció `liteDiag.observation` ni los contadores de `liteRes`. Los JSON locales se guardaron en `.cache/crazyflie-lite/physical-reference.json` y `.cache/crazyflie-lite/physical-reference-repeat.json`.
+
+Regresión de preparación aprobada en `lite` (627 comprobaciones), `original` (757) y `lite-resources` (627). Cada perfil conservó las 43 regresiones de seguridad. Las cifras físicas describen dos ventanas cortas en reposo y no fijan plazos operativos.

@@ -67,3 +67,9 @@ Se concretan la confirmación explícita del rumbo, el requisito de EKF válido 
 ## Integración ARM de solo diagnóstico
 
 La implementación del contrato pasa a Kbuild con una opción exclusiva del perfil Lite. Se comparte código fuente con el anfitrión. En ARM, una autoprueba usa datos sintéticos y una salida local, mientras que el estabilizador publica de forma pasiva una observación coherente con la copia del EKF y el permiso del mismo ciclo. La propuesta CRTP de 29 bytes requiere acordar negociación, semántica de sesión y reinicio, incertidumbre de reloj y evidencia de salud del EKF. [Arquitectura](docs/lite/ARCHITECTURE.md) · [Interfaces](docs/lite/INTERFACES.md)
+
+## Banco de lectura y recursos dinámicos
+
+Se usa el transporte de bajo nivel de cflib porque el cierre de la API de alto nivel envía una consigna. La suite física es optativa y requiere confirmar URI y retirada de hélices. La instrumentación de heap, pila e inactividad queda en el perfil `lite-resources`, separado de Lite predeterminado. El RTT y la recepción de telemetría no resuelven por sí solos el sincronismo ni la edad de captura. [Pruebas](docs/lite/TESTING.md) · [Recursos](docs/lite/OPTIMIZATION.md)
+
+El enlace de referencia se caracterizó en reposo sin hélices. Se conservan las mediciones de RTT y sus condiciones como referencia de comparación. La evidencia disponible no fija aún los límites de edad, espera o recuperación del modo 1. [Referencia física](docs/lite/TESTING.md)

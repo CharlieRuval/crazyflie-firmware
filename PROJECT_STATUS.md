@@ -99,6 +99,11 @@
 - La propuesta de transporte cabe en una trama CRTP de 29 bytes. La negociación, las cotas de reloj y latencia, y la validación del EKF y del rumbo quedan pendientes. [Interfaces](docs/lite/INTERFACES.md)
 - El banco y la auditoría estática suman 623 comprobaciones en Lite y 753 en la referencia completa. Lite añade 1 732 B de binario y Flash, 16 B de RAM principal y 0 B de CCM. [Pruebas](docs/lite/TESTING.md) · [Recursos](docs/lite/OPTIMIZATION.md)
 
+## Preparación del banco físico de lectura
+
+- El target `cf2` incluye Crazyflie 2.1 con motores con escobillas y BMI088. Se verificó `cflib` 0.1.31 en Pixi. Ubuntu enumeró el Crazyradio 2.0 por USB. Inicialmente el nodo pertenecía a `root:root` y para esta cuenta solo tenía permiso de lectura.
+- La suite física optativa genera JSON y usa diagnóstico CRTP de lectura. El perfil `lite-resources` prepara contadores de heap, pila y carga estimada para la imagen futura. Se completaron dos ensayos de lectura con el firmware instalado `2026.08 +4`. Llegaron 60 de 60 ecos y 100 tramas de telemetría. La reconexión confirmó el estimador complementario. Quedan pendientes las métricas de recursos en ejecución y la validación del EKF en Lite, sujetas a autorización posterior de flasheo. [Pruebas](docs/lite/TESTING.md) · [Recursos](docs/lite/OPTIMIZATION.md)
+
 ## Pendientes
 
 - Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), incluidos los plazos operativos y la validación futura de los demás decodificadores.

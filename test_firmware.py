@@ -119,11 +119,12 @@ def arm_mode1_suite(directory, build, timeout, profile):
     }
     diagnostics = {"estimatorKalmanCopiedDiagnostic", "liteMode1DiagnosticWord", "liteObservation"}
     original = {"controllerPid", "estimatorKalman", "supervisorAreMotorsAllowedToRun", "motorsStop"}
-    if profile == "lite":
+    if profile in ("lite", "lite-resources"):
         passed = contract <= mapped and (contract | diagnostics) <= symbols.keys()
     else:
         passed = not (contract | diagnostics) & (symbols.keys() | mapped)
-    passed = passed and original <= symbols.keys()
+    resources_linked = "__logs_liteRes" in symbols
+    passed = passed and original <= symbols.keys() and resources_linked == (profile == "lite-resources")
     return result(
         "passed" if passed else "failed", tests_run=1, map=str(map_path),
         contract_text_bytes=sum(symbols.get(name, 0) for name in contract),
@@ -207,14 +208,24 @@ def official_suites(directory, timeout, include_host=False, profile='original'):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=("all", "simulated", "official"), default="all")
+    parser.add_argument("--suite", choices=("all", "simulated", "official", "physical"), default="all")
     parser.add_argument(
-        "--profile", choices=("original", "sin-loco", "xyz", "pid", "ekf", "decks", "sin-hlc", "pid-ekf", "pid-ekf-decks", "lite"),
+        "--profile", choices=("original", "sin-loco", "xyz", "pid", "ekf", "decks", "sin-hlc", "pid-ekf", "pid-ekf-decks", "lite", "lite-resources"),
         help="perfil de firmware (Lite por defecto; original para --suite official)",
     )
     parser.add_argument("--json", type=Path, help="ruta del informe JSON")
     parser.add_argument("--timeout", type=float, default=600, help="segundos por subproceso")
+    parser.add_argument("--radio-uri", help="URI exacta del Crazyflie autorizado")
+    parser.add_argument("--confirm-no-propellers", action="store_true",
+                        help="autoriza diagnóstico físico y confirma hélices retiradas")
     args = parser.parse_args()
+    if args.suite == "physical":
+        if (not args.confirm_no_propellers or not args.radio_uri or not re.fullmatch(
+                r"radio://[0-9]+/(?:[0-9]{1,2}|1[01][0-9]|12[0-5])/(?:250K|1M|2M)/[0-9A-Fa-f]{10}",
+                args.radio_uri) or args.profile):
+            parser.error("physical requiere URI radio completa, confirmación sin hélices y ningún perfil")
+    elif args.radio_uri or args.confirm_no_propellers:
+        parser.error("las opciones físicas requieren --suite physical")
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error("--timeout requiere un número finito positivo")
 
@@ -226,11 +237,11 @@ def main():
     directory = Path(tempfile.mkdtemp(prefix="test-run.", dir=CACHE))
     suites = {
         name: result("not_run", reason="Suite no seleccionada") for name in (
-            "simulated", "python_position", "python_mode1", "build_cf2", "arm_mode1", "official_c", "official_python",
+            "simulated", "python_position", "python_mode1", "physical_protocol", "build_cf2", "arm_mode1", "official_c", "official_python",
             "official_runner", "c_safety", "c_localization", "c_mode1", "c_mode1_contract",
         )
     }
-    suites["hardware"] = result("not_run", reason="La ejecución solo admite pruebas de software")
+    suites["hardware"] = result("not_run", reason="Diagnóstico físico sin seleccionar")
     try:
         if args.suite in ("all", "simulated"):
             suites["simulated"] = python_suite(directory, args.timeout, "test_contract.py", "simulated")
@@ -240,17 +251,31 @@ def main():
             suites["python_mode1"] = python_suite(
                 directory, args.timeout, "test_mode1_client.py", "python-mode1",
             )
+            suites["physical_protocol"] = python_suite(
+                directory, args.timeout, "test_physical_diagnostics.py", "physical-protocol",
+            )
         if args.suite in ("all", "official"):
             suites.update(official_suites(
                 directory, args.timeout, include_host=args.suite == "all", profile=profile,
             ))
+        if args.suite == "physical":
+            measurement = directory / "physical.json"
+            execution = run([
+                str(ROOT / ".pixi/envs/default/bin/python"), "-B",
+                str(ROOT / "tools/diagnostics/physical.py"), "--authorized-without-propellers",
+                args.radio_uri, str(measurement),
+            ], directory / "physical.log", min(args.timeout, 60))
+            details = json.loads(measurement.read_text()) if measurement.is_file() else {}
+            status = "passed" if execution.get("exit_code") == 0 and details.get("status") == "passed" else "failed"
+            suites["hardware"] = result(status, measurements=details, **execution)
     except KeyboardInterrupt:
         interrupted = True
     else:
         interrupted = False
 
     required = {
-        "simulated": ("simulated", "python_position", "python_mode1"),
+        "physical": ("hardware",),
+        "simulated": ("simulated", "python_position", "python_mode1", "physical_protocol"),
         "official": ("build_cf2", "arm_mode1", "official_c", "official_python", "official_runner"),
     }
     selected = (*required["simulated"], *required["official"], "c_safety", "c_localization", "c_mode1", "c_mode1_contract") if args.suite == "all" else required[args.suite]

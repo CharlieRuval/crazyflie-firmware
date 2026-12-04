@@ -59,3 +59,9 @@
 
 - Incorporado el contrato C compartido al perfil Lite junto con una autoprueba de arranque y diagnóstico pasivo de EKF y supervisor.
 - Añadida una auditoría de ELF/MAP y ampliado el banco de anfitrión. El contrato carece de receptor CRTP y de salida hacia el control del firmware. [Pruebas](docs/lite/TESTING.md)
+
+## Preparación del banco físico de lectura
+
+- Añadida la suite física optativa con identificación, eco, telemetría y JSON, junto con pruebas de protocolo sin radio.
+- Añadida instrumentación de recursos en el perfil de banco `lite-resources`. La imagen se prepara para una autorización posterior de flasheo.
+- Registrados dos ensayos físicos de lectura con firmware `2026.08 +4`, 60 ecos recibidos y telemetría a 10 Hz. [Referencia física](docs/lite/TESTING.md)
