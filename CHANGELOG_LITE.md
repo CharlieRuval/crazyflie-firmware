@@ -33,3 +33,8 @@
 - Se validan los formatos de posición CRTP existentes y se añade una variante XYZ con edad declarada. El EKF aplica el límite de edad al consumir observaciones del servicio.
 - Se añade la biblioteca Python de posición externa y se integran pruebas de transporte, decodificación y actualización del EKF.
 - Se documentan el perfil mínimo candidato y el impacto medido de la recepción XYZ.
+
+## Validación de velocidad global y perfiles experimentales
+
+- Se añaden regresiones de contrato y pruebas en C del decoder de velocidad global y el PID original, con salidas en memoria.
+- Se miden dos perfiles experimentales de `cf2` con cambios de Kconfig y suites aplicables sin habilitar actuación.

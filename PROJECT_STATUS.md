@@ -68,6 +68,12 @@
 - [`crazyflie_lite.py`](crazyflie_lite.py) ofrece publicación XYZ mediante un transporte inyectado. No incluye conexión ni actuación.
 - Pasaron 679 comprobaciones de software, incluidas las 652 existentes, 7 del cliente y 20 del decoder y el EKF en C. La compilación quedó en 310 880 B de binario, 310 424 B de Flash, 102 804 B de RAM y 55 640 B de CCM. [Pruebas](docs/lite/TESTING.md) · [Recursos y perfil candidato](docs/lite/OPTIMIZATION.md)
 
+## Preparación del modo 1 y experimentos de configuración
+
+- Se probó el decoder de velocidad global y el PID original en C con estados sintéticos y salidas simuladas. El decoder legado invierte yaw y el original acepta valores no finitos con un tamaño de paquete válido. Queda pendiente integrar una frontera validada antes del controlador.
+- Se documentaron los criterios propuestos de disponibilidad y validez del EKF, alineación de rumbo, edad de datos y pérdida de autoridad. Ningún modo nuevo ejecuta actuación en firmware.
+- Pasaron 696 comprobaciones en el original y las 677 y 565 aplicables a `sin-loco` y `xyz`. El perfil `xyz` redujo frente a la referencia 11,15 % de binario, 5,59 % de RAM principal y 26,67 % de CCM. Los perfiles experimentales se reproducen con `test_firmware.py --profile`. El perfil por defecto sigue siendo el original. [Pruebas](docs/lite/TESTING.md) · [Inventario y experimentos](docs/lite/OPTIMIZATION.md)
+
 ## Pendientes
 
 - Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), incluidos los plazos operativos y la validación futura de los demás decodificadores.

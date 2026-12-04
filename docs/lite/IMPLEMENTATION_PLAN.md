@@ -27,3 +27,7 @@ Primero inventariar las secciones, símbolos y reservas del perfil `cf2`. A cont
 ## Hito de entrada de posición
 
 La entrada XYZ y su base de pruebas se completaron como paso independiente de la fase 2. Próxima aceptación: decidir confirmación del EKF activo, alineación de rumbo y política de sesión y latencia antes de usar XYZ para conceder autoridad de vuelo. El control de velocidad global y los otros modos siguen pendientes. El [perfil mínimo candidato](OPTIMIZATION.md) se probará en un experimento de configuración separado, sin alterar las reservas.
+
+## Hito de validación del modo 1
+
+El flujo original de consigna global y PID pasó pruebas de anfitrión con estados sintéticos. Antes de integrar un comando Lite de velocidad, aprobar los criterios de disponibilidad del EKF, alineación y frescura, y validar el rechazo de paquetes inválidos antes del controlador. Los resultados de configuración de decks son experimentales. Cualquier adopción exige revisar su cobertura y demostrar estabilidad, precisión y seguridad. [Criterios del modo 1](INTERFACES.md) · [Pruebas](TESTING.md) · [Experimentos](OPTIMIZATION.md)

@@ -43,3 +43,7 @@ Las cuatro correcciones se aplican en las rutas existentes de supervisión, watc
 ## Posición XYZ en esta fase
 
 Se conserva el formato CRTP de Bitcraze y se usa una extensión Lite v1 en el canal 3 de localización, libre en el checkout de partida. La edad máxima inicial de 250 ms es un ajuste experimental y no un plazo operativo aprobado. El firmware usa el reloj de recepción y la edad declarada para validar el consumo en cola. Quedan pendientes negociación de compatibilidad, frescura durante el transporte, procedencia de las muestras y condiciones de rumbo y salud del estimador. La ruta de XYZ genérica no necesita TDoA, pero el perfil actual conserva sus módulos.
+
+## Modo 1 y variantes de compilación
+
+Se mantiene el PID original para la evaluación de velocidad global. La interfaz futura deberá validar edad, marco, unidades y valores de consigna antes de renovarla. Quedan por aprobar el método de alineación inicial, umbrales de validez y recuperación del EKF, compatibilidad del decoder de yaw y el mecanismo de secuencia y edad verificable. Los perfiles `sin-loco` y `xyz` son experimentales. La selección por defecto sigue siendo `original`, y su reemplazo requiere revisar la cobertura y los resultados de validación.

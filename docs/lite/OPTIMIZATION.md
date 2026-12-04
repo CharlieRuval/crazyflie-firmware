@@ -99,3 +99,30 @@ Mismo `cf2_defconfig`, entorno Pixi y 24 trabajos. Tiempo de compilación limpia
 | CCM | 55 640 B | 0 B | 0 B |
 
 El ELF atribuye el incremento de RAM a dos símbolos `ext_pos` que pasan de 20 a 24 B por el nuevo campo de timestamp. El tamaño del búfer de la cola de medidas sigue en 960 B. Los componentes, pilas y reservas conservan la configuración previa.
+
+## Experimentos de configuración para el modo 1
+
+Las variantes parten de `cf2_defconfig` y generan su propia `.config` y directorio de compilación. [sin-loco](../../configs/lite-experimental/sin-loco.conf) excluye el deck Loco. [xyz](../../configs/lite-experimental/xyz.conf) además excluye Lighthouse y elige EKF y PID explícitamente. El segundo delta incluye esos cambios de selección y no aísla por sí solo el coste de Lighthouse.
+
+Los MAP/ELF confirman que al deshabilitar Loco sale `tdoaEngineState` y desaparecen sus productores de medidas de anclas. Los actualizadores de TDoA y distancia TWR siguen enlazados dentro del EKF en ambos perfiles. El servicio genérico XYZ, su actualización Kalman, el PID, el enlace CRTP y la autorización del supervisor permanecen. En `xyz` desaparece la tarea de Lighthouse. El ahorro de CCM se explica principalmente por las reservas de Loco que dejan de enlazarse. Eliminar productores Loco o Lighthouse no requiere eliminar el modelo XYZ ni su cola. [Reglas de decks](../../src/deck/drivers/src/Kbuild) · [Reglas del núcleo Kalman](../../src/modules/src/kalman_core/Kbuild) · [Despacho del EKF](../../src/modules/src/estimator/estimator_kalman.c)
+
+Reproducción desde la raíz con Pixi, compilación limpia y suites completas:
+
+```bash
+python3 -B test_firmware.py --profile original
+python3 -B test_firmware.py --profile sin-loco
+python3 -B test_firmware.py --profile xyz
+```
+
+Los perfiles excluyen componentes mediante Kconfig de forma experimental. El perfil por defecto sigue siendo el original. No se modificaron las capacidades configuradas de pilas, heap, buffers ni colas.
+
+| Perfil `cf2` | Binario (B) | Flash (B) | RAM principal (B) | CCM (B) | Tiempo de compilación |
+|---|---:|---:|---:|---:| ---: |
+| [Referencia histórica](BASELINE.md) | 310 064 | 309 608 | 102 764 | 55 640 | 10,379–13,558 s |
+| Original de esta fase | 310 880 | 310 424 | 102 804 | 55 640 | 9,189 s |
+| `sin-loco` | 291 296 | 290 840 | 100 452 | 40 800 | 9,476 s |
+| `xyz` | 275 480 | 275 024 | 97 020 | 40 800 | 8,974 s |
+
+Respecto al perfil original de esta fase, `sin-loco` ahorra 19 584 B de binario y Flash, 2 352 B de RAM principal y 14 840 B de CCM. `xyz` ahorra 35 400 B de binario y Flash, 5 784 B de RAM principal y 14 840 B de CCM. Son deltas de compilaciones comparables. Respecto a la referencia histórica, `xyz` reduce binario un 11,15 %, Flash un 11,17 %, RAM principal un 5,59 % y CCM un 26,67 %. Los objetivos orientativos del 20 % de binario y 40 % de cada región de RAM siguen pendientes.
+
+Las suites aplicables de ambas variantes pasaron. Kconfig excluye de la ejecución oficial las pruebas específicas de los decks retirados. La carga dinámica de CPU y la precisión del control siguen sin medir. [Cobertura por perfil](TESTING.md)

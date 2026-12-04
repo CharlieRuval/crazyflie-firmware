@@ -72,3 +72,25 @@ Con el mismo `cf2_defconfig` y la toolchain de la referencia, la compilación li
 | EKF original en C | 5 aprobadas. Corrección XYZ, conservación del rumbo en el caso ensayado, vencimiento en cola, desbordamiento de reloj y ruta de deck sin cambio. |
 
 El banco C incluye los fuentes originales y el módulo real de medida de posición. Simula el transporte, la cola a la entrada y el reloj. Ejecuta el despacho de posición del EKF con las rutinas numéricas reales. Las pruebas no reproducen la planificación RTOS, los retrasos del radio ni el comportamiento de vuelo. El informe conserva el estado `not_run` para hardware y separa `python_position` y `c_localization` de `simulated` y `c_safety`. [Banco C](../../tests_lite/c/localization_regression.c) · [Pruebas del cliente](../../tests_lite/test_external_position.py)
+
+## Preparación del modo 1
+
+La ejecución completa incorpora cinco casos de contrato y doce comprobaciones sobre C original, además de las 679 comprobaciones anteriores del perfil original. La opción `--profile {original,sin-loco,xyz}` selecciona la configuración de compilación a evaluar. `--suite simulated` ejecuta únicamente las suites Python. Los perfiles experimentales tienen log, MAP, ELF, hash, informe JSON y tiempo de compilación independientes.
+
+| Capa | Evidencia |
+|---|---|
+| Contrato Python | Validez de consignas por eje, ausencia de posición al armar, reordenamiento, timeout con XYZ activa y parada prioritaria. El reloj y la salida son dobles. |
+| C original en anfitrión | Decoders moderno y legado, rotación por rumbo, realimentación de velocidad y tasa, respuesta del mando vertical, integración de yaw y salida nula al inhibirla el supervisor. Se examina también la admisión de valores no finitos por el decoder original, sin entregarlos al PID. |
+| Simulación del comportamiento físico | Esta fase usa estados sintéticos y observa consignas internas y salidas en memoria. Una simulación con dinámica de vuelo e incertidumbre de sensores queda pendiente. No hay evidencia de precisión de trayectoria o estabilidad de vuelo. |
+
+El host GCC emite un aviso en `fullStateDecoder()` al compilar la unidad de traducción del decoder genérico. Ese camino no se ejecuta en las pruebas del modo 1. Ninguna de las pruebas nuevas carga módulos de radio ni enlaza un driver de motores en el ejecutable del PID.
+
+### Resultados por perfil
+
+| Perfil `cf2` | Contrato Python | Cliente XYZ Python | Unitarias C oficiales | Python oficiales | C seguridad | C XYZ y EKF | C modo 1 | Total aprobado |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `original` | 19 | 7 | 572 | 23 | 43 | 20 | 12 | **696** |
+| `sin-loco` | 19 | 7 | 553 | 23 | 43 | 20 | 12 | **677** |
+| `xyz` | 19 | 7 | 441 | 23 | 43 | 20 | 12 | **565** |
+
+El perfil original conserva las 679 comprobaciones anteriores y suma 17 nuevas. Los 19 casos específicos de TWR y TDoA quedan fuera del flujo oficial de `sin-loco`. En `xyz` quedan fuera además 112 casos específicos de Lighthouse. Son omisiones de configuración, sin fallos en las suites que se ejecutaron. Las pruebas Python originales y los bancos C de seguridad, localización y modo 1 pasan en las tres configuraciones. Las pruebas físicas quedaron sin ejecutar.
