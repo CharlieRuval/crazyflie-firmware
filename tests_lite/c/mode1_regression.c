@@ -3,12 +3,24 @@
 #include "autoconf.h"
 #include "controller_pid.c"
 #include "controller.h"
+#include "crtp_supervisor.h"
 #include "supervisor.h"
 #include "supervisor_state_machine.h"
 
 void decodeWorldVelocity(setpoint_t* setpoint, float vx, float vy, float vz, float yawDegrees,
                          bool legacy);
+void decodeWorldVelocityWire(setpoint_t* setpoint, const uint8_t bytes[17]);
 void resetSupervisorFixture(supervisorState_t state, bool armed);
+
+static bool emergency;
+
+bool crtpSupervisorIsEmergencyStopRequested(void) { return emergency; }
+void crtpSupervisorSetEmergencyStop(void) { emergency = true; }
+bool crtpSupervisorIsEmergencyStopWatchdogExpired(uint32_t timeoutTicks)
+{
+  (void)timeoutTicks;
+  return false;
+}
 
 static unsigned failures;
 
@@ -34,8 +46,76 @@ static control_t evaluate(const state_t* state, const setpoint_t* setpoint, floa
   return output;
 }
 
+static void testWireCompatibility(void)
+{
+  // Golden bytes asserted by the Python test-only encoder.
+  const uint8_t modern[17] = {8, 0, 0, 0, 63, 0, 0, 128, 190, 0, 0, 128, 63, 0, 0, 180, 66};
+  const uint8_t legacy[17] = {1, 0, 0, 0, 63, 0, 0, 128, 190, 0, 0, 128, 63, 0, 0, 180, 194};
+  setpoint_t first;
+  setpoint_t second;
+  decodeWorldVelocityWire(&first, modern);
+  decodeWorldVelocityWire(&second, legacy);
+  check("wire_modern_and_adapted_legacy_reach_same_world_reference",
+        first.velocity.x == 0.5f && first.velocity.y == -0.25f && first.velocity.z == 1.0f &&
+        first.attitudeRate.yaw == 90 && second.attitudeRate.yaw == 90 &&
+        first.velocity.x == second.velocity.x && first.velocity.y == second.velocity.y &&
+        first.velocity.z == second.velocity.z && !first.velocity_body && !second.velocity_body);
+}
+
+static void testSyntheticTrace(void)
+{
+  state_t state = {0};
+  sensorData_t sensors = {0};
+  control_t output = {0};
+  const setpoint_t idle = {0};
+  setpoint_t requested;
+  decodeWorldVelocity(&requested, 0.3f, 0, 0, 30, false);
+  controllerPidInit();
+  controllerPid(&output, &idle, &sensors, &state, 0);
+
+  float peakHeadingError = 0;
+  bool finiteOutput = true;
+  for (stabilizerStep_t step = 0; step < 1000; step++) {
+    // Prescribed estimator trace. The controller does not drive these states.
+    state.velocity.x = 0.3f * (float)(step + 1) / 1000.0f;
+    state.attitude.yaw = 0.03f * (float)(step + 1);
+    sensors.gyro.z = 30;
+    controllerPid(&output, &requested, &sensors, &state, step);
+    peakHeadingError = fmaxf(peakHeadingError, fabsf(attitudeDesired.yaw - state.attitude.yaw));
+    finiteOutput = finiteOutput && isfinite(output.thrust)
+                   && output.thrust > 0 && output.thrust <= UINT16_MAX;
+  }
+
+  printf("METRIC trace_yaw_reference_deg=%.5f trace_yaw_max_error_deg=%.5f trace_final_vx_mps=%.3f\n",
+         (double)attitudeDesired.yaw, (double)peakHeadingError, (double)state.velocity.x);
+  check("trace_yaw_reference_after_one_second", closeTo(attitudeDesired.yaw, 30, 0.01f) &&
+        peakHeadingError < 0.04f);
+  check("trace_pid_thrust_finite_and_bounded", finiteOutput);
+
+  resetSupervisorFixture(supervisorStateFlying, true);
+  emergency = true;
+  controllerPid(&output, &requested, &sensors, &state, 1001);
+  check("trace_emergency_inhibits_output_between_pid_updates", output.thrust > 0 &&
+        !supervisorAreMotorsAllowedToRun());
+  emergency = false;
+
+  resetSupervisorFixture(supervisorStateLocked, false);
+  bool stopped = true;
+  for (stabilizerStep_t step = 1002; step <= 1020; step++) {
+    setpoint_t pending = requested;
+    supervisorOverrideSetpoint(&pending);
+    controllerPid(&output, &pending, &sensors, &state, step);
+    stopped = stopped && !supervisorAreMotorsAllowedToRun()
+        && output.thrust == 0 && output.roll == 0 && output.pitch == 0 && output.yaw == 0;
+  }
+  check("trace_supervisor_stop_wins_against_repeated_fresh_reference", stopped);
+}
+
 int main(void)
 {
+  testWireCompatibility();
+  testSyntheticTrace();
+
   setpoint_t sp;
   const float ninetyDegPerSec = degrees((float)M_PI / 2.0f);
   decodeWorldVelocity(&sp, 0.3f, -0.2f, 0.1f, ninetyDegPerSec, false);

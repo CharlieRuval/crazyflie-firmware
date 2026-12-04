@@ -46,10 +46,16 @@ Se conserva el formato CRTP de Bitcraze y se usa una extensión Lite v1 en el ca
 
 ## Modo 1 y variantes de compilación
 
-Se mantiene el PID original para la evaluación de velocidad global. La interfaz futura deberá validar edad, marco, unidades y valores de consigna antes de renovarla. Quedan por aprobar el método de alineación inicial, umbrales de validez y recuperación del EKF, compatibilidad del decoder de yaw y el mecanismo de secuencia y edad verificable. Los perfiles `sin-loco` y `xyz` son experimentales. La selección por defecto sigue siendo `original`, y su reemplazo requiere revisar la cobertura y los resultados de validación.
+Se mantiene el PID original para la evaluación de velocidad global. La interfaz futura deberá validar edad, marco, unidades y valores de consigna antes de renovarla. Quedan por aprobar el método de alineación inicial, umbrales de validez y recuperación del EKF, compatibilidad del decoder de yaw y el mecanismo de secuencia y edad verificable. Los perfiles `sin-loco` y `xyz` son experimentales. En esa fase, la selección por defecto era `original`.
 
 ## Perfil mínimo Lite y aprobación del modo 1
 
 El perfil `lite` combina exclusiones por Kconfig y conserva la compilación completa `original` como referencia. Las exclusiones se miden individualmente frente a `xyz` y se comprueba la compilación acumulada. Se retienen los mecanismos de supervisión, las IMU y los servicios de respaldo cuya necesidad sigue en evaluación. [Inventario y mediciones](docs/lite/OPTIMIZATION.md)
 
 Se propone una API Python en m/s y rad/s con marco global fijo y yaw positivo dextrógiro. Quedan para aprobación la tolerancia de alineación, la compatibilidad con el decoder que invierte yaw, las ventanas de validez y recuperación del EKF y la política de sesión, latencia y pérdida de mando. [Propuesta de contrato](docs/lite/INTERFACES.md)
+
+## Convenciones aprobadas y perfil principal de pruebas
+
+Las velocidades lineales se expresan en m/s y el yaw en rad/s sobre un marco global fijo y dextrógiro con +Z hacia arriba. La adaptación CRTP conserva las convenciones internas de Bitcraze y compensa el signo del formato heredado. El modo 1 requiere un rumbo inicial conocido y un EKF válido y reciente. El adaptador de esta fase solo se ejecuta en el banco.
+
+`lite` pasa a ser el perfil principal de pruebas específicas. `original` se conserva como referencia de regresión. Las tolerancias de alineación y deriva, las ventanas de validez y recuperación, la incertidumbre de reloj y el uso de compatibilidad heredada en operación siguen pendientes de validación y aprobación. [Contrato del modo 1](docs/lite/INTERFACES.md)

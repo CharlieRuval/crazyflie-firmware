@@ -167,7 +167,7 @@ def main():
     parser.add_argument("--suite", choices=("all", "simulated", "official"), default="all")
     parser.add_argument(
         "--profile", choices=("original", "sin-loco", "xyz", "pid", "ekf", "decks", "sin-hlc", "pid-ekf", "pid-ekf-decks", "lite"),
-        default="original",
+        help="perfil de firmware (Lite por defecto; original para --suite official)",
     )
     parser.add_argument("--json", type=Path, help="ruta del informe JSON")
     parser.add_argument("--timeout", type=float, default=600, help="segundos por subproceso")
@@ -175,8 +175,9 @@ def main():
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error("--timeout requiere un número finito positivo")
 
-    if args.suite == "simulated" and args.profile != "original":
+    if args.suite == "simulated" and args.profile not in (None, "original"):
         parser.error("--profile requiere una suite con compilación")
+    profile = args.profile or {"all": "lite", "official": "original"}.get(args.suite)
 
     CACHE.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix="test-run.", dir=CACHE))
@@ -195,7 +196,7 @@ def main():
             )
         if args.suite in ("all", "official"):
             suites.update(official_suites(
-                directory, args.timeout, include_host=args.suite == "all", profile=args.profile,
+                directory, args.timeout, include_host=args.suite == "all", profile=profile,
             ))
     except KeyboardInterrupt:
         interrupted = True
@@ -209,7 +210,7 @@ def main():
     selected = (*required["simulated"], *required["official"], "c_safety", "c_localization", "c_mode1") if args.suite == "all" else required[args.suite]
     passed = not interrupted and all(suites[name]["status"] == "passed" for name in selected)
     report = {
-        "schema_version": 1, "selection": args.suite, "profile": args.profile, "passed": passed,
+        "schema_version": 1, "selection": args.suite, "profile": profile, "passed": passed,
         "interrupted": interrupted, "timeout_seconds": args.timeout, "suites": suites,
     }
     destination = args.json if args.json else directory / "report.json"

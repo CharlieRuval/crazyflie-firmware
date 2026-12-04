@@ -99,8 +99,9 @@ def valid_number(value, minimum, maximum):
 
 
 class ContractSimulation:
-    def __init__(self, clock, transport, motors, policy=None):
+    def __init__(self, clock, transport, motors, policy=None, velocity_ready=None):
         self.clock = clock
+        self.velocity_ready = velocity_ready
         self.transport = transport
         self.motors = motors
         self.policy = policy if policy is not None else TestPolicy()
@@ -113,6 +114,7 @@ class ContractSimulation:
         self.position_time = None
         self.last_position_sequence = -1
         self.last_command_sequence = -1
+        self.last_velocity_capture = None
         self.inhibit()
 
     def inhibit(self):
@@ -125,10 +127,16 @@ class ContractSimulation:
             self.clock.now_ms - self.position_time < self.policy.position_timeout_ms
         )
 
+    def velocity_is_authorized(self):
+        return self.position_is_fresh() and (self.velocity_ready is None or self.velocity_ready())
+
     def supervise(self):
+        if self.mode == "velocity" and self.velocity_ready is not None and not self.velocity_ready():
+            self.inhibit()
+            return
         if self.armed and (
             self.clock.now_ms - self.command_time >= self.policy.command_timeout_ms
-            or (self.mode == "velocity" and not self.position_is_fresh())
+            or (self.mode == "velocity" and not self.velocity_is_authorized())
         ):
             self.inhibit()
 
@@ -181,14 +189,26 @@ class ContractSimulation:
                 return
             if self.clock.now_ms - self.command_time >= self.policy.command_timeout_ms:
                 return
-            if self.mode == "velocity" and not self.position_is_fresh():
+            if self.mode == "velocity" and not self.velocity_is_authorized():
                 return
             self.armed = True
-        elif kind == "setpoint" and message.keys() == envelope | {"mode", "values"}:
-            values = message["values"]
-            if self.mode is None or message["mode"] != self.mode or not self.valid_values(values):
+        elif kind == "setpoint":
+            fields = envelope | {"mode", "values"}
+            if self.mode == "velocity":
+                fields.add("captured_ms")
+            if self.mode is None or message.keys() != fields or message["mode"] != self.mode:
                 return
-            self.command_time = self.clock.now_ms
+            values = message["values"]
+            if not self.valid_values(values):
+                return
+            if self.mode == "velocity":
+                captured = message["captured_ms"]
+                if not self.velocity_capture_is_fresh(captured):
+                    return
+                self.last_velocity_capture = captured
+                self.command_time = captured
+            else:
+                self.command_time = self.clock.now_ms
             # Solo el modo directo tiene una salida en este modelo. Antes de
             # armar, una consigna válida nunca almacena una salida de actuación.
             if self.mode == "motors" and self.armed:
@@ -196,6 +216,14 @@ class ContractSimulation:
         else:
             return
         self.last_command_sequence = sequence
+
+    def velocity_capture_is_fresh(self, captured):
+        return (
+            type(captured) is int and captured >= 0
+            and (self.velocity_ready is None or self.velocity_ready())
+            and 0 <= self.clock.now_ms - captured < self.policy.command_timeout_ms
+            and (self.last_velocity_capture is None or captured > self.last_velocity_capture)
+        )
 
     def valid_values(self, values):
         if not isinstance(values, dict) or values.keys() != set(MODES[self.mode]):

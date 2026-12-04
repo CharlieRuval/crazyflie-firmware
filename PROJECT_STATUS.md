@@ -72,18 +72,24 @@
 
 - Se probó el decoder de velocidad global y el PID original en C con estados sintéticos y salidas simuladas. El decoder legado invierte yaw y el original acepta valores no finitos con un tamaño de paquete válido. Queda pendiente integrar una frontera validada antes del controlador.
 - Se documentaron los criterios propuestos de disponibilidad y validez del EKF, alineación de rumbo, edad de datos y pérdida de autoridad. Ningún modo nuevo ejecuta actuación en firmware.
-- Pasaron 696 comprobaciones en el original y las 677 y 565 aplicables a `sin-loco` y `xyz`. El perfil `xyz` redujo frente a la referencia 11,15 % de binario, 5,59 % de RAM principal y 26,67 % de CCM. Los perfiles experimentales se reproducen con `test_firmware.py --profile`. El perfil por defecto sigue siendo el original. [Pruebas](docs/lite/TESTING.md) · [Inventario y experimentos](docs/lite/OPTIMIZATION.md)
+- Pasaron 696 comprobaciones en el original y las 677 y 565 aplicables a `sin-loco` y `xyz`. El perfil `xyz` redujo frente a la referencia 11,15 % de binario, 5,59 % de RAM principal y 26,67 % de CCM. Los perfiles experimentales se reproducen con `test_firmware.py --profile`. En esa fase, el perfil por defecto era el original. [Pruebas](docs/lite/TESTING.md) · [Inventario y experimentos](docs/lite/OPTIMIZATION.md)
 
 ## Perfil mínimo Lite y especificación del modo 1
 
-- Se compararon el perfil completo, los cuatro recortes aislados sobre `xyz` y la cadena acumulada. Se publica `--profile lite` como perfil explícito. El valor por defecto sigue siendo `original`.
+- Se compararon el perfil completo, los cuatro recortes aislados sobre `xyz` y la cadena acumulada. Se publica `--profile lite` como perfil explícito. En esa fase, el valor por defecto era `original`.
 - El binario Lite mide 187 032 B. Frente a la referencia reduce 39,68 % de binario, 39,74 % de Flash, 25,21 % de RAM principal y 31,39 % de CCM. Se conservan las reservas de heap y las capacidades de pilas y colas. [Mediciones y dependencias](docs/lite/OPTIMIZATION.md)
 - Pasaron las suites aplicables, incluidas las regresiones de seguridad y las pruebas de recuperación y vigencia del estimador. Las omisiones por configuración figuran en [TESTING.md](docs/lite/TESTING.md).
 - Las convenciones Python y los criterios verificables de rumbo, salud del EKF, orden y frescura quedaron documentados para aprobación. No se habilitó un modo de vuelo ni se usó hardware.
+
+## Consolidación de Lite y banco del modo 1
+
+- `test_firmware.py` valida Lite por defecto y mantiene `--profile original` como referencia completa. Pasaron 581 y 711 comprobaciones, incluida la compilación de ambos perfiles y las 43 regresiones C de seguridad en cada uno. [Cobertura y omisiones](docs/lite/TESTING.md)
+- Quedaron aprobadas las convenciones SI, el marco fijo dextrógiro con Z arriba, el rumbo conocido y el requisito de EKF válido y reciente. El banco verificó la conversión de yaw con el dispatcher C original, el rechazo de datos fuera de sesión o de vigencia en el modelo y la prioridad del supervisor en presencia de una consigna. [Interfaces](docs/lite/INTERFACES.md) · [Seguridad](docs/lite/SAFETY.md)
+- Lite conserva 187 032 B de binario, 186 576 B de Flash, 76 856 B de RAM principal y 38 176 B de CCM. Se documentó la instrumentación futura de heap, pilas, colas, latencias y CPU. La fase se ejecutó en software con estados sintéticos y salidas simuladas. [Mediciones](docs/lite/OPTIMIZATION.md)
 
 ## Pendientes
 
 - Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), incluidos los plazos operativos y la validación futura de los demás decodificadores.
 - Evaluar las exclusiones candidatas y medir dinámicamente CPU, heap, pilas y colas antes de redimensionar reservas, con autorización previa para cualquier ensayo físico.
-- Aprobar una política de sesión y latencia de transporte, el manejo de marcos y la confirmación del EKF activo antes de usar XYZ para controlar vuelo.
+- Aprobar el contrato de sesión, secuencia y latencia, las tolerancias de alineación y deriva de rumbo, y los umbrales de validez y recuperación del EKF antes de integrar una ruta de mando.
 - Confirmar el perfil de hélices del Crazyflie 2.1 antes de planificar pruebas físicas.

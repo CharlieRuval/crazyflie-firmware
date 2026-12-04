@@ -12,3 +12,10 @@ void decodeWorldVelocity(setpoint_t* setpoint, float vx, float vy, float vz, flo
     velocityDecoder(setpoint, velocityWorldType, &packet, sizeof(packet));
   }
 }
+
+void decodeWorldVelocityWire(setpoint_t* setpoint, const uint8_t bytes[17])
+{
+  CRTPPacket packet = {.size = 17};
+  memcpy(packet.data, bytes, 17);
+  crtpCommanderGenericDecodeSetpoint(setpoint, &packet);
+}

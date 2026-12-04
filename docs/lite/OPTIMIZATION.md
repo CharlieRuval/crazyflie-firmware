@@ -114,7 +114,7 @@ python3 -B test_firmware.py --profile sin-loco
 python3 -B test_firmware.py --profile xyz
 ```
 
-Los perfiles excluyen componentes mediante Kconfig de forma experimental. El perfil por defecto sigue siendo el original. No se modificaron las capacidades configuradas de pilas, heap, buffers ni colas.
+Los perfiles excluyen componentes mediante Kconfig de forma experimental. En esa fase, el perfil por defecto era el original. No se modificaron las capacidades configuradas de pilas, heap, buffers ni colas.
 
 | Perfil `cf2` | Binario (B) | Flash (B) | RAM principal (B) | CCM (B) | Tiempo de compilación |
 |---|---:|---:|---:|---:| ---: |
@@ -129,7 +129,7 @@ Las suites aplicables de ambas variantes pasaron. Kconfig excluye de la ejecuci�
 
 ## Consolidación del perfil Lite
 
-`--profile lite` combina los cuatro fragmentos siguientes sobre `xyz`. Los perfiles `pid`, `ekf`, `decks` y `sin-hlc` aplican cada fragmento de forma individual sobre el mismo `xyz`. El perfil completo sigue disponible como `original` y es el valor por defecto.
+`--profile lite` combina los cuatro fragmentos siguientes sobre `xyz`. Los perfiles `pid`, `ekf`, `decks` y `sin-hlc` aplican cada fragmento de forma individual sobre el mismo `xyz`. El perfil completo sigue disponible como `original` para regresión.
 
 | Fragmento | Exclusión y dependencias revisadas |
 |---|---|
@@ -178,3 +178,16 @@ Para separar el efecto incremental de los fragmentos se ejecutó también `xyz �
 
 Frente a la referencia histórica, Lite reduce **39,68 % el binario, 39,74 % la Flash, 25,21 % la RAM principal y 31,39 % la CCM**.
 Se supera el objetivo orientativo de binario. Los objetivos del 40 % para RAM principal y CCM siguen pendientes. El perfil completo conserva los tamaños de la fase anterior. La única diferencia en su configuración efectiva es que la nueva opción de High Level Commander figura activada explícitamente.
+
+## Inventario del perfil Lite principal
+
+En el ELF Lite, los principales consumidores restantes de RAM principal son `ucHeap` (**30 000 B**), los dos buffers de sesgo de giroscopio (**6 188 B** y **3 116 B**), `sendBuffer` del flasher de deck ESP (**4 026 B**) y la pila del estabilizador (**1 800 B**). Los estados robustos de TDoA y distancia conservan **2 580 B de RAM por archivo** y siguen enlazados dentro del EKF. En CCM destacan la pila de temporizadores de FreeRTOS (**2 400 B**), `logOps` (**2 048 B**) y la pila del EKF (**1 800 B**). Las pilas estáticas identificadas suman **12 600 B en RAM** y **10 200 B en CCM**. Los buffers de colas identificados ocupan **6 634 B de CCM**, incluidos los **960 B** de la cola de medidas.
+
+El heap es una reserva y su tamaño no indica consumo máximo. Antes de proponer un ajuste, medir heap libre y mínimo histórico, margen de pila por tarea en bytes, ocupación máxima y pérdidas por cola y tiempo de CPU por tarea e interrupción. Tomar ventanas comparables tras arranque y convergencia, con ritmo constante y ráfagas de posición o mando, carga de telemetría y escenarios de pérdida y recuperación. Registrar la sobrecarga de la instrumentación, latencias del estabilizador y el peor caso por escenario. La fase actual no instrumenta recursos físicos ni modifica reservas.
+
+| Perfil validado | Binario (B) | Flash (B) | RAM principal (B) | CCM (B) | Compilación limpia |
+|---|---:|---:|---:|---:|---:|
+| `lite` | 187 032 | 186 576 | 76 856 | 38 176 | 7,357 s |
+| `original` | 310 880 | 310 424 | 102 804 | 55 640 | 8,131 s |
+
+El impacto de la ampliación del banco es de **0 B** en las cuatro métricas de los dos perfiles frente a la fase anterior. Se reconfirmó en el ELF Lite la presencia de PID, EKF, CRTP, recepción de posición, adquisición de sensores, supervisor y parada de motores. Sigue pendiente medir la carga de CPU en ejecución. [Resultados de las suites](TESTING.md)

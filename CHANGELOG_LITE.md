@@ -43,3 +43,9 @@
 
 - Se añaden exclusiones seleccionables de controladores, estimación complementaria, servicios de decks y High Level Commander, con comparación aislada y acumulada.
 - Se documentan las métricas verificadas, las pruebas omitidas por Kconfig y las propuestas pendientes para el contrato del modo 1.
+
+## Validación de interfaces del modo 1
+
+- `lite` pasa a ser el perfil principal del banco de pruebas, con `original` disponible para la regresión completa.
+- Se prueban la codificación de referencias SI, la frescura y recuperación tras pérdida de validez y la prioridad de seguridad entre actualizaciones del PID.
+- Se registran las convenciones aprobadas, la traza sintética del PID y los recursos restantes en Lite.

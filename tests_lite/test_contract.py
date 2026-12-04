@@ -1,7 +1,10 @@
 from dataclasses import replace
 import json
+import math
+import struct
 import unittest
 
+from tests_lite.mode1_adapter import encode_world_velocity
 from tests_lite.mode1_readiness import EstimatorEvidence, ReadinessLimits
 from tests_lite.simulation import (
     ContractSimulation, FakeClock, FakeMotorOutput, FakeTransport, STOPPED,
@@ -32,6 +35,8 @@ class ContractTests(unittest.TestCase):
         self.send("position", **({"captured_ms": self.clock.now_ms, "x": 1, "y": 2, "z": 0} | fields))
 
     def setpoint(self, mode="motors", values=None, **fields):
+        if mode == "velocity":
+            fields = {"captured_ms": self.clock.now_ms} | fields
         self.send("setpoint", mode=mode, values=MOTORS if values is None else values, **fields)
 
     def arm_motors(self):
@@ -306,6 +311,80 @@ class ContractTests(unittest.TestCase):
         self.assertTrue(self.model.emergency)
         self.assertFalse(self.model.armed)
         self.assertEqual(self.motors.values, STOPPED)
+
+    def test_mode1_age_uses_capture_time_even_when_delivery_is_delayed(self):
+        self.arm_velocity()
+        self.clock.advance(90)
+        self.setpoint("velocity", VELOCITY, captured_ms=20)
+        self.model.tick()
+        self.assertEqual(self.model.command_time, 20)
+        self.clock.advance(30)
+        self.setpoint("velocity", VELOCITY, captured_ms=20)
+        self.model.tick()
+        self.assertFalse(self.model.armed)
+        self.assertIsNone(self.model.command_time)
+
+    def test_mode1_rejects_replayed_sequence_future_time_and_cross_session(self):
+        self.arm_velocity()
+        sequence = self.model.last_command_sequence
+        self.clock.advance(5)
+        self.setpoint("velocity", VELOCITY, sequence=sequence)
+        self.setpoint("velocity", VELOCITY, session=self.link.session - 1)
+        self.setpoint("velocity", VELOCITY, captured_ms=6)
+        self.send("setpoint", mode="velocity", values=VELOCITY)
+        self.model.tick()
+        self.assertEqual(self.model.command_time, 0)
+        self.assertEqual(self.model.last_command_sequence, sequence)
+
+    def test_mode1_recovery_needs_new_arm_and_new_command(self):
+        ready = True
+        self.model.velocity_ready = lambda: ready
+        self.arm_velocity()
+        self.clock.advance(1)
+        ready = False
+        self.position()
+        self.setpoint("velocity", VELOCITY)
+        self.send("arm")
+        self.model.tick()
+        self.assertFalse(self.model.armed)
+        self.assertEqual(self.motors.values, STOPPED)
+        self.assertIsNone(self.model.command_time)
+        self.clock.advance(1)
+        ready = True
+        self.send("arm")
+        self.model.tick()
+        self.assertFalse(self.model.armed)
+        self.setpoint("velocity", VELOCITY)
+        self.send("arm")
+        self.model.tick()
+        self.assertTrue(self.model.armed)
+
+
+class Mode1WireTests(unittest.TestCase):
+    @staticmethod
+    def encode(vx, vy, vz, yaw, *, legacy=False):
+        return encode_world_velocity(vx, vy, vz, yaw, speed_limit=2, yaw_limit=4, legacy=legacy)
+
+    def test_world_axes_unchanged_and_legacy_yaw_compensated(self):
+        modern = self.encode(0.5, -0.25, 1, math.pi / 2)
+        legacy = self.encode(0.5, -0.25, 1, math.pi / 2, legacy=True)
+        self.assertEqual(modern.hex(), "080000003f000080be0000803f0000b442")
+        self.assertEqual(legacy.hex(), "010000003f000080be0000803f0000b4c2")
+        self.assertEqual(struct.unpack("<Bffff", self.encode(0, 0, 0, -math.pi / 2))[4], -90)
+
+    def test_encoder_rejects_nonfinite_and_non_numeric_before_conversion(self):
+        for invalid in (float("nan"), float("inf"), -float("inf"), True, "1", 10 ** 400):
+            with self.subTest(value=invalid):
+                with self.assertRaises(ValueError):
+                    self.encode(0, invalid, 0, 0)
+                with self.assertRaises(ValueError):
+                    self.encode(0, 0, 0, invalid)
+
+    def test_encoder_rejects_out_of_fixture_envelope(self):
+        with self.assertRaises(ValueError):
+            self.encode(0, 0, -2.01, 0)
+        with self.assertRaises(ValueError):
+            self.encode(0, 0, 0, 4.01)
 
 
 class Mode1EstimatorReadinessTests(unittest.TestCase):

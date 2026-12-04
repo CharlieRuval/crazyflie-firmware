@@ -8,7 +8,7 @@ python3 test_firmware.py --suite simulated
 python3 test_firmware.py --suite official --timeout 600 --json .cache/crazyflie-lite/informe.json
 ```
 
-La ejecución por defecto incluye la simulación Python, las pruebas del cliente de posición, la compilación oficial `cf2`, las pruebas originales C y Python y las regresiones de seguridad y localización en C. `--suite official` ejecuta la compilación y las suites originales. La simulación usa la biblioteca estándar de Python. La fase oficial reutiliza [el script de referencia](../../tools/build/lite-baseline), Pixi y ambos archivos de bloqueo ya existentes. Puede necesitar red si los paquetes aún no están disponibles en la caché. Los targets oficiales necesitan que la ruta `build` esté libre mientras se ejecutan.
+La ejecución por defecto usa el perfil `lite` e incluye las suites Python, la compilación `cf2`, las pruebas oficiales y los bancos C del proyecto. `--profile original` ejecuta esa misma matriz con el perfil completo. `--suite official` ejecuta solo compilación y suites oficiales del perfil completo por defecto. La simulación usa la biblioteca estándar de Python. La fase oficial reutiliza [el script de referencia](../../tools/build/lite-baseline), Pixi y ambos archivos de bloqueo ya existentes. Puede necesitar red si los paquetes aún no están disponibles en la caché. Los targets oficiales necesitan que la ruta `build` esté libre mientras se ejecutan.
 
 El informe muestra cada etapa como aprobada, fallida o no ejecutada. El JSON incluye estado por etapa, conteos observados, métricas de compilación, tiempo de ejecución, diagnósticos de timeout y rutas de los logs. De forma predeterminada, informe y logs se guardan bajo `.cache/crazyflie-lite/test-run.*`. El código de salida es 0 al aprobar todas las etapas seleccionadas, 1 cuando alguna falla, vence su tiempo o queda incompleta, 2 ante argumentos inválidos o fallo al escribir el informe y 130 en caso de interrupción de usuario. El tiempo máximo se aplica por subproceso, con hasta tres segundos para el cierre tras una señal de terminación.
 
@@ -133,3 +133,21 @@ Los casos y archivos permanecen en la suite del perfil completo. Las pruebas aut
 | `lite` | 23 | 7 | 441 | 23 | 43 | 20 | 13 | 570 |
 
 Todas las ejecuciones finales de `test_firmware.py` devolvieron 0. [Mediciones por perfil](OPTIMIZATION.md)
+
+## Lite como perfil principal
+
+```bash
+python3 -B test_firmware.py
+python3 -B test_firmware.py --profile original
+```
+
+El primer comando valida Lite y el segundo conserva la referencia completa. Para compilar sin ejecutar las suites, usa `tools/build/lite-baseline cf2 --profile lite`. El script fija la herramienta y el lock de Pixi, parte de `cf2_defconfig`, aplica los fragmentos Lite y verifica cada selección resuelta por Kconfig. Cada compilación genera un directorio con MAP, ELF, binario y hashes.
+
+La traza C dura un segundo. Se prescribe una rampa de velocidad estimada X de 0 a 0,30 m/s y un rumbo que evoluciona a +30°/s, con consigna constante de 0,30 m/s y +30°/s. El PID integró **29,99992°** de referencia y la diferencia máxima respecto al rumbo sintético fue **0,03005°**. La salida de empuje permaneció finita y dentro de rango. Las velocidades y el rumbo medidos son entradas prescritas; la prueba comprueba la respuesta del controlador y su discretización, no estima el error de vuelo. Se comprobaron aparte la inhibición entre ticks del PID y la salida nula bloqueada ante consignas repetidas.
+
+| Perfil | Modelo Python | Cliente XYZ | C oficiales | Python oficiales | C seguridad | C localización | C modo 1 | Total aprobado |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `lite` | 29 | 7 | 441 | 23 | 43 | 20 | 18 | **581** |
+| `original` | 29 | 7 | 572 | 23 | 43 | 20 | 17 | **711** |
+
+Ambos comandos devolvieron 0. Se compararon los registros de Unity por archivo. Lite omite los 131 casos oficiales de los nueve archivos de Loco y Lighthouse detallados arriba y suma un caso C propio que comprueba el rechazo de controladores alternativos cuando solo se compila PID. El saldo es de 130 comprobaciones. El informe JSON conserva el estado `not_run` de la suite física en ambos perfiles.
