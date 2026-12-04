@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+output=$1
+config=$2
+flags=(
+    -std=gnu11 -O2 -ffunction-sections -fdata-sections -Wl,--gc-sections
+    -DSTM32F4XX -DSTM32F40_41xxx -DUSE_STDPERIPH_DRIVER -DARM_MATH_CM4
+    -D__fp16=float -DUNIT_TEST_MODE
+    -Wno-int-to-pointer-cast -Wno-pointer-to-int-cast
+    -I"$config" -Isrc/drivers/src -Isrc/drivers/interface -Isrc/deck/interface
+    -Isrc/modules/src -Isrc/modules/interface -Isrc/modules/interface/estimator
+    -Isrc/hal/interface -Isrc/platform/interface -Isrc/config
+    -Isrc/utils/interface -Isrc/utils/interface/lighthouse
+    -Isrc/lib/CMSIS/STM32F4xx/Include -Isrc/lib/STM32F4xx_StdPeriph_Driver/inc
+    -Ivendor/CMSIS/CMSIS/Core/Include -Ivendor/FreeRTOS/include
+    -Ivendor/FreeRTOS/portable/GCC/ARM_CM4F
+)
+gcc "${flags[@]}" tests_lite/c/host_assert.c tests_lite/c/motors_stop.c \
+    tests_lite/c/supervisor_fixture.c tests_lite/c/supervisor_regression.c \
+    src/modules/src/power_distribution_quadrotor.c src/modules/src/supervisor_state_machine.c \
+    -lm -o "$output/safety_regression"
+"$output/safety_regression"

@@ -29,3 +29,7 @@ Crazyflie Lite se destina a Crazyflie 2.1 con control desde Python mediante Craz
 ## Decisiones pendientes
 
 El [plan de implementación](docs/lite/IMPLEMENTATION_PLAN.md) enumera los puntos pendientes sobre signos por eje, inicialización de rumbo, protocolo, autorización de actuación, plazos de seguridad, límites operativos y recorte de módulos. Los plazos y rangos auxiliares del [modelo de pruebas](docs/lite/TESTING.md) son valores de prueba y no forman parte del contrato de vuelo.
+
+## Criterios para revisar la seguridad original
+
+Se mantiene el código original. Las regresiones de seguridad nuevas constituyen un criterio de aceptación antes de habilitar cualquier actuación experimental. Se propone revisar la puerta de salida, la longitud de comandos de armado, la cobertura de parada en todos los estados y la aritmética del watchdog. Quedan por aprobar el plazo de reacción por modo, el alcance de compatibilidad heredada, los signos de la API y el criterio de alineación y salud del rumbo.

@@ -39,3 +39,37 @@ Fuentes oficiales. [Localización CRTP](https://www.bitcraze.io/documentation/re
 | `status()`, `close()` | Consultar confirmaciones, salud y causas de rechazo. El cierre intenta liberar el mando. El firmware conserva su propia protección ante cierre abrupto. |
 
 Separar cliente, transporte, validación y proveedor de posición. Una interfaz de proveedor intercambiable permite usar datos sintéticos, reproducciones o adaptadores específicos fuera del firmware. Un transporte simulado debe reproducir pérdida, latencia, reordenamiento y desconexión.
+
+## Límites de conversión y pruebas propuestas
+
+El eje positivo de pitch por regla de la mano derecha alrededor de +Y apunta el morro hacia abajo. La convención Euler histórica de Crazyflie usa el signo opuesto para pitch. En el PID, la realimentación de tasas es `gyro.x, -gyro.y, gyro.z`; el adaptador propuesto traduce `(p, q, r)` a `(p, -q, r) × 180/π` en la frontera del lazo original. La tasa corporal Z usa el signo positivo del eje Z. La consigna de rumbo del modo 1 usa yaw positivo hacia la izquierda, con conversión a grados/s antes del decoder moderno o al construir la consigna interna. El cambio posterior de signo de yaw en `controllerPid()` pertenece a la convención del actuador y queda encapsulado. [`controller_pid.c`](../../src/modules/src/controller/controller_pid.c) · [Coordenadas Crazyflie 2.x](https://www.bitcraze.io/documentation/system/platform/cf2-coordinate-system/)
+
+El lazo lineal aplica la rotación horizontal `Rz(-yaw)` dentro de `positionController()`. Se propone enviar el vector global sin rotarlo previamente. Con yaw de +90°, una referencia global +X debe producir una componente lateral de cuerpo −Y en ese lazo. Para una fuente externa calibrada, Python aplicaría la rotación y la traslación al punto de posición y solo la rotación al vector velocidad. La geometría del proveedor queda fuera del firmware. [`position_controller_pid.c`](../../src/modules/src/controller/position_controller_pid.c)
+
+### Inicialización del rumbo
+
+En el EKF original, `kalman.initialYaw` se expresa en radianes y su valor por defecto es cero. Al reiniciar la estimación, `kalmanCoreInit()` inicializa el cuaternión con ese valor y usa una matriz identidad en el primer paso de predicción. Una medida de posición XYZ sin orientación carece de una observación directa del rumbo, en particular en reposo. El valor cero significa que el eje X inicial del cuerpo coincide con +X del marco elegido, como condición asumida. No establece por sí solo una alineación con el sistema externo. [`estimator_kalman.c`](../../src/modules/src/estimator/estimator_kalman.c) · [`kalman_core.c`](../../src/modules/src/kalman_core/kalman_core.c) · [Valores por defecto del EKF](../../src/modules/interface/kalman_core/kalman_core_params_defaults.h)
+
+Propuesta para Lite: declarar el marco y el rumbo inicial con el dron desarmado, a partir de una alineación conocida o referencia de orientación independiente del proveedor. Habilitar el modo global solo tras verificar el estado del EKF y la alineación. Un cambio de marco o una reinicialización invalida la sesión activa. Quedan por fijar la tolerancia de rumbo, el criterio de convergencia y el tratamiento de deriva.
+
+| Prueba futura | Resultado esperado |
+|---|---|
+| Inyección por eje de ±π/2 rad/s | Magnitud de 90 grados/s en el límite del PID. Signos coherentes con el eje elegido y el pitch histórico. |
+| Velocidad global +X, +Y y +Z a yaw 0°, +90° y −90° | Rotación horizontal una vez, Z invariante y ninguna inversión de signo por duplicar la conversión. |
+| Tasas con actitud inclinada y cruce del rumbo por ±π | La tasa Z corporal conserva significado. El modo global integra rumbo sin salto al envolver el ángulo. |
+| Reinicio del EKF con yaw 0 y π/2 y una secuencia XYZ fija | Confirmar cuaternión inicial y observar sensibilidad a inicialización incorrecta. XYZ estacionaria no se trata como prueba de rumbo correcto. |
+| Fuente externa sintética con rotación y traslación conocidas | Posición y velocidad llegan en el mismo marco global. Tras cambiar calibración se invalidan consignas antiguas. |
+| Reproducción del paquete moderno y del legado de velocidad | Se verifican el signo de yaw, la unidad y el decoder negociado antes de confiar en su equivalencia. |
+
+## Matriz de compatibilidad CRTP
+
+| Interfaz original | Reutilización y límites |
+|---|---|
+| Transporte CRTP y consultas de solo lectura (supervisor, Log y Param) | Reutilizar framing y consultas sin cambiar el formato. Las escrituras de parámetros que conceden autoridad o alteran diagnósticos requieren revisión aparte. |
+| Localización XYZ original | Mantener el formato de tres flotantes para compatibilidad. La admisión en Lite requiere validación de longitud, valores y autoridad del origen. El formato original permite medir edad desde recepción y carece de timestamp de captura. La compatibilidad con captura fresca exige un canal de datos versionado o una política explícita y limitada de compatibilidad. Ningún mensaje debe identificar un proveedor concreto. |
+| Velocidad global moderna y legado | El formato puede conservarse con una frontera común de validación. El decoder legado invierte yaw. Ninguno aporta frescura de captura o secuencia de sesión. La negociación debe identificar el decoder y bloquear una degradación que salte el contrato Lite. |
+| Supervisor CRTP | Mantener las consultas y la semántica pública de parada y watchdog. Antes de usar el armado existente como frontera de Lite, corregir la comprobación de longitud. El contrato de Bitcraze define cualquier valor no nulo como armado. Si Lite exige valores canónicos, la validación estricta debe estar versionada. |
+| Stop de Commander y aviso de cese de consignas | La consigna de stop vacía el setpoint; el aviso meta relaja la prioridad. La parada de emergencia del supervisor tiene una semántica distinta y debe dominar ambos caminos. |
+| Tasas corporales completas, motores individuales y muestras con edad verificable | No hay un contrato original equivalente que cubra el significado, frescura y autoridad propuestos. Los campos, negociación, límites y reuso de canales siguen pendientes. |
+
+Referencias oficiales. [Supervisor CRTP](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/functional-areas/crtp/crtp_supervisor/) · [Protocolo CRTP](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/functional-areas/crtp/) · [API de supervisor en Python](https://www.bitcraze.io/documentation/repository/crazyflie-lib-python/master/api/cflib/crazyflie/supervisor/)

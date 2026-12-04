@@ -70,7 +70,29 @@ def simulated_suite(directory, timeout):
     return result("passed" if passed else "failed", tests_run=count, **execution)
 
 
-def official_suites(directory, timeout):
+def c_safety_suite(directory, config, timeout):
+    log = directory / "c-safety.log"
+    command = [
+        "env", f"PIXI_CACHE_DIR={CACHE / 'pixi-cache'}",
+        str(CACHE / "pixi"), "run", "--locked", "bash", "tests_lite/c/build_and_run",
+        str(directory), str(config),
+    ]
+    execution = run(command, log, timeout)
+    cases = [
+        {"name": name, "status": "passed" if verdict == "PASS" else "failed"}
+        for verdict, name in re.findall(
+            r"^(PASS|FAIL) (\w+)", log.read_text(errors="replace"), re.MULTILINE,
+        )
+    ]
+    failures = sum(case["status"] == "failed" for case in cases)
+    passed = cases and failures == 0 and execution.get("exit_code") == 0 and not execution["timed_out"]
+    return result(
+        "passed" if passed else "failed", tests_run=len(cases), tests_failed=failures,
+        cases=cases, **execution,
+    )
+
+
+def official_suites(directory, timeout, include_safety=False):
     log = directory / "official.log"
     execution = run([str(ROOT / "tools/build/lite-baseline"), "cf2", "--tests"], log, timeout)
     text = log.read_text(errors="replace")
@@ -124,6 +146,14 @@ def official_suites(directory, timeout):
         link = ROOT / "build"
         if link.is_symlink() and link.readlink() == artifacts / "build":
             link.unlink()
+    if include_safety:
+        config = artifacts / "build/include/generated" if artifacts else None
+        if config and (config / "autoconf.h").is_file() and build_ok:
+            suites["c_safety"] = c_safety_suite(directory, config, timeout)
+        else:
+            suites["c_safety"] = result(
+                "not_run", reason="No hay configuración cf2 generada para compilar el banco C",
+            )
     return suites
 
 
@@ -140,7 +170,7 @@ def main():
     directory = Path(tempfile.mkdtemp(prefix="test-run.", dir=CACHE))
     suites = {
         name: result("not_run", reason="Suite no seleccionada") for name in (
-            "simulated", "build_cf2", "official_c", "official_python", "official_runner",
+            "simulated", "build_cf2", "official_c", "official_python", "official_runner", "c_safety",
         )
     }
     suites["hardware"] = result("not_run", reason="La ejecución solo admite pruebas de software")
@@ -148,7 +178,7 @@ def main():
         if args.suite in ("all", "simulated"):
             suites["simulated"] = simulated_suite(directory, args.timeout)
         if args.suite in ("all", "official"):
-            suites.update(official_suites(directory, args.timeout))
+            suites.update(official_suites(directory, args.timeout, include_safety=args.suite == "all"))
     except KeyboardInterrupt:
         interrupted = True
     else:
@@ -158,7 +188,7 @@ def main():
         "simulated": ("simulated",),
         "official": ("build_cf2", "official_c", "official_python", "official_runner"),
     }
-    selected = required["simulated"] + required["official"] if args.suite == "all" else required[args.suite]
+    selected = (*required["simulated"], *required["official"], "c_safety") if args.suite == "all" else required[args.suite]
     passed = not interrupted and all(suites[name]["status"] == "passed" for name in selected)
     report = {
         "schema_version": 1, "selection": args.suite, "passed": passed,
@@ -177,6 +207,7 @@ def main():
         count = suite.get("tests_run", suite.get("tests_passed"))
         notes = [
             f"{count} pruebas" if count is not None else None,
+            f"{suite['tests_failed']} fallidas" if suite.get("tests_failed") else None,
             "tiempo de espera agotado" if suite.get("timed_out") else None,
             suite.get("reason"),
             suite.get("error"),

@@ -17,3 +17,8 @@
 
 - Se registran las decisiones aprobadas y se añade `test_firmware.py` con simulación aislada, integración de las suites originales, timeout e informe JSON.
 - Se documentan la comparación con la compilación original y los casos de regresión pendientes para `motorPowerSet`.
+
+## Regresiones de seguridad en código C
+
+- Se documentan las convenciones, el rumbo inicial, la reutilización de CRTP y los criterios temporales.
+- Se añade un banco C de supervisor y motores con salida PWM simulada. Las regresiones reproducen fallos del firmware original y el informe mantiene su estado fallido.

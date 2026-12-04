@@ -48,9 +48,15 @@
 - Se registraron las decisiones técnicas aprobadas en [DECISIONS.md](DECISIONS.md).
 - [`test_firmware.py`](test_firmware.py) ejecuta el banco de pruebas simulado y el flujo oficial de Pixi. Genera un informe JSON con estados, tiempos y logs. Las instrucciones y resultados están en [TESTING.md](docs/lite/TESTING.md).
 - Pasaron 14 pruebas simuladas, 572 pruebas oficiales C y 23 pruebas oficiales Python. El tamaño de `cf2.bin`, Flash, RAM y CCM coinciden con la referencia. La comparación binaria encontró diferencias únicamente en metadatos Git.
-- Las pruebas físicas quedaron sin ejecutar. La demostración de la prioridad de parada en la escritura final de `motorsSetRatio()` sigue pendiente de una regresión C con driver simulado.
+- Las pruebas físicas quedaron sin ejecutar. Se preparó como siguiente paso la regresión C de la escritura final del driver.
+
+## Especificación y regresiones C de seguridad
+
+- Se concretaron conversiones, inicialización de rumbo y compatibilidad CRTP en [INTERFACES.md](docs/lite/INTERFACES.md). Los límites operativos, la aprobación de convenciones y el protocolo versionado siguen pendientes.
+- El banco C registra 19 comprobaciones aprobadas y 16 fallidas sobre el firmware original. Reprodujo salidas de PWM simuladas distintas de cero durante la parada con sobreescrituras, un armado por entrada de longitud incompleta, una parada sin efecto inmediato en `Landed` y dos fallos de borde del watchdog. Las correcciones quedan propuestas en [SAFETY.md](docs/lite/SAFETY.md).
+- Pasaron 14 pruebas simuladas y las 572 pruebas oficiales C y 23 de Python. La compilación mantuvo tamaño y uso de memoria de la referencia. La ejecución completa devuelve 1 por las regresiones nuevas.
 
 ## Pendientes
 
-- Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), y validar en C la parada antes de habilitar una ruta de motores individuales.
+- Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), y revisar las correcciones propuestas. Las regresiones de seguridad deben aprobarse antes de habilitar nuevas rutas de actuación.
 - Confirmar el perfil de hélices del Crazyflie 2.1 antes de planificar pruebas físicas.
