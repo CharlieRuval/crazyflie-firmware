@@ -39,3 +39,7 @@ Se mantiene el código original. Las regresiones de seguridad nuevas constituyen
 Se amplía el alcance de Lite a reducir binario, Flash, RAM principal, CCM, CPU, tareas, módulos y dependencias innecesarias. Los objetivos orientativos aprobados quedan sujetos a viabilidad: −20 % de binario y −40 % tanto de RAM principal como de CCM frente a la referencia. Se conservan estabilidad, precisión del control y seguridad. Los criterios de medición y los candidatos se registran en [OPTIMIZATION.md](docs/lite/OPTIMIZATION.md).
 
 Las cuatro correcciones se aplican en las rutas existentes de supervisión, watchdog y driver. El perfil actual conserva todos sus componentes y capacidades. Las exclusiones y la reducción de reservas se evaluarán separadamente después de obtener datos de uso y márgenes.
+
+## Posición XYZ en esta fase
+
+Se conserva el formato CRTP de Bitcraze y se usa una extensión Lite v1 en el canal 3 de localización, libre en el checkout de partida. La edad máxima inicial de 250 ms es un ajuste experimental y no un plazo operativo aprobado. El firmware usa el reloj de recepción y la edad declarada para validar el consumo en cola. Quedan pendientes negociación de compatibilidad, frescura durante el transporte, procedencia de las muestras y condiciones de rumbo y salud del estimador. La ruta de XYZ genérica no necesita TDoA, pero el perfil actual conserva sus módulos.

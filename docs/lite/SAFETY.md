@@ -68,3 +68,9 @@ Fuentes. [Supervisor de Bitcraze](https://www.bitcraze.io/documentation/reposito
 - Las 35 comprobaciones del banco anterior y ocho nuevas pasan. Las pruebas verifican código C en anfitrión y la última llamada a un callback PWM simulado. Las ramas DShot, los tiempos físicos, la latencia real de la sección crítica, todos los decodificadores CRTP y la concurrencia RTOS quedan fuera de esta evidencia.
 
 Las correcciones conservan la máquina de estados, el watchdog de consignas, los mapas de motores y las rutas de configuración existentes. No se habilitó un modo de vuelo ni una interfaz nueva de actuación. [Resultados y ejecución](TESTING.md)
+
+## Frontera de posición externa
+
+Los paquetes XYZ con tamaño, versión, edad, coordenadas o desviación inválidas se rechazan antes de actualizar la medida. La pose heredada recibe validación estructural y numérica. El canal genérico conserva los comandos de seguridad anteriores. Las muestras XYZ válidas pueden caducar posteriormente en el consumidor EKF. Ningún mensaje de localización concede autoridad de actuación ni renueva el watchdog de consignas.
+
+El límite inicial de 250 ms cubre edad aportada por el emisor y espera en el receptor. En los paquetes heredados solo se conoce el tiempo desde recepción. Ni el formato heredado ni v1 permiten verificar toda la demora extremo a extremo o que el emisor sea autorizado. La calidad del marco, la innovación y la reacción ante pérdida de posición durante operación requieren criterios y pruebas adicionales.

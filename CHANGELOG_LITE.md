@@ -27,3 +27,9 @@
 
 - La parada prevalece sobre las sobreescrituras de diagnóstico y se aplica también desde el estado aterrizado. Se rechazan solicitudes de armado incompletas y se corrigen la activación y el cálculo de antigüedad del watchdog.
 - Se amplía la cobertura de regresión en C y se registra el inventario MAP/ELF y los objetivos permanentes de reducción de recursos.
+
+## Recepción de posición externa
+
+- Se validan los formatos de posición CRTP existentes y se añade una variante XYZ con edad declarada. El EKF aplica el límite de edad al consumir observaciones del servicio.
+- Se añade la biblioteca Python de posición externa y se integran pruebas de transporte, decodificación y actualización del EKF.
+- Se documentan el perfil mínimo candidato y el impacto medido de la recepción XYZ.

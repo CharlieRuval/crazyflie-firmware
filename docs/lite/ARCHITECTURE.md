@@ -52,3 +52,9 @@ Se conserva el **EKF original** como estimador por su ruta ya existente de posic
 La ruta global depende del estado estimado y del marco de referencia. Los modos 2 y 3 conservan IMU, supervisión y estimación aunque la estimación de posición no gobierne su actuación. La entrada de posición es un productor adicional del estimador. Cualquier exclusión futura requiere auditar las llamadas desde `stabilizer.c`, las opciones de [Kconfig](../../Kconfig) y la diferencia de Flash, RAM, CCM y tests frente a [la referencia](BASELINE.md).
 
 Fuentes oficiales adicionales. [Arquitectura de Commander y consignas](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/functional-areas/sensor-to-control/commanders_setpoints/) · [Protocolo CRTP](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/functional-areas/crtp/)
+
+## Camino XYZ implementado
+
+El cliente [crazyflie_lite.py](../../crazyflie_lite.py) serializa muestras en metros y delega el envío en un transporte suministrado por el usuario. En firmware, [`locSrvCrtpCB()`](../../src/modules/src/crtp_localization_service.c) decodifica y valida XYZ convencional, compacta o con edad. `estimatorEnqueuePosition()` copia el mensaje tipado a la cola existente. El [consumidor Kalman](../../src/modules/src/estimator/estimator_kalman.c) comprueba la edad local estimada antes de llamar a [`kalmanCoreUpdateWithPosition()`](../../src/modules/src/kalman_core/mm_position.c). El modelo de medida y sus tres actualizaciones escalares se conservan.
+
+El flujo XYZ no depende de UWB, TDoA ni Lighthouse. El vencimiento se aplica a la fuente CRTP. Se conservan las rutas de posición de decks y el perfil `cf2` completo. Con el perfil automático, enviar XYZ no selecciona el estimador. Una integración posterior deberá confirmar el EKF activo mediante la configuración del firmware antes de depender de la medida. El cliente de esta fase no escribe parámetros ni reinicia la estimación.

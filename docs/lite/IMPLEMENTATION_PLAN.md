@@ -23,3 +23,7 @@ Las pruebas de software preceden a cualquier actuación real. El banco actual va
 ## Línea de trabajo de recursos
 
 Primero inventariar las secciones, símbolos y reservas del perfil `cf2`. A continuación comparar configuraciones equivalentes cambiando un grupo de funcionalidades por vez y medir también heap, pilas, colas, CPU y latencias bajo escenarios reproducibles. Los objetivos orientativos son −20 % de binario y −40 % de RAM principal y de CCM respecto a la referencia original. Flash, CPU y complejidad también deben reducirse. Aceptar cambios solo si las pruebas demuestran conservación de estabilidad, precisión y seguridad. Medir máximos y márgenes antes de ajustar reservas. [Inventario y procedimiento](OPTIMIZATION.md)
+
+## Hito de entrada de posición
+
+La entrada XYZ y su base de pruebas se completaron como paso independiente de la fase 2. Próxima aceptación: decidir confirmación del EKF activo, alineación de rumbo y política de sesión y latencia antes de usar XYZ para conceder autoridad de vuelo. El control de velocidad global y los otros modos siguen pendientes. El [perfil mínimo candidato](OPTIMIZATION.md) se probará en un experimento de configuración separado, sin alterar las reservas.

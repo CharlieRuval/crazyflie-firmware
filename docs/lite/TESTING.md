@@ -8,7 +8,7 @@ python3 test_firmware.py --suite simulated
 python3 test_firmware.py --suite official --timeout 600 --json .cache/crazyflie-lite/informe.json
 ```
 
-La ejecución por defecto incluye la simulación Python, la compilación oficial `cf2`, las pruebas originales C y Python y la regresión de seguridad en C. `--suite official` ejecuta la compilación y las suites originales. La simulación usa la biblioteca estándar de Python. La fase oficial reutiliza [el script de referencia](../../tools/build/lite-baseline), Pixi y ambos archivos de bloqueo ya existentes. Puede necesitar red si los paquetes aún no están disponibles en la caché. Los targets oficiales necesitan que la ruta `build` esté libre mientras se ejecutan.
+La ejecución por defecto incluye la simulación Python, las pruebas del cliente de posición, la compilación oficial `cf2`, las pruebas originales C y Python y las regresiones de seguridad y localización en C. `--suite official` ejecuta la compilación y las suites originales. La simulación usa la biblioteca estándar de Python. La fase oficial reutiliza [el script de referencia](../../tools/build/lite-baseline), Pixi y ambos archivos de bloqueo ya existentes. Puede necesitar red si los paquetes aún no están disponibles en la caché. Los targets oficiales necesitan que la ruta `build` esté libre mientras se ejecutan.
 
 El informe muestra cada etapa como aprobada, fallida o no ejecutada. El JSON incluye estado por etapa, conteos observados, métricas de compilación, tiempo de ejecución, diagnósticos de timeout y rutas de los logs. De forma predeterminada, informe y logs se guardan bajo `.cache/crazyflie-lite/test-run.*`. El código de salida es 0 al aprobar todas las etapas seleccionadas, 1 cuando alguna falla, vence su tiempo o queda incompleta, 2 ante argumentos inválidos o fallo al escribir el informe y 130 en caso de interrupción de usuario. El tiempo máximo se aplica por subproceso, con hasta tres segundos para el cierre tras una señal de terminación.
 
@@ -60,3 +60,15 @@ El SHA-256 de `.config` coincide con [BASELINE.md](BASELINE.md). El binario tien
 `python3 -B test_firmware.py` devolvió **0**. Pasaron 14 pruebas simuladas, 572 pruebas C oficiales, 23 pruebas Python oficiales y **43 comprobaciones C de seguridad**. Las 43 incluyen las 35 del banco original y ocho nuevas comprobaciones de bordes del watchdog, prioridad de emergencia y recuperación. El informe conserva el estado `not_run` para el hardware.
 
 Con el mismo `cf2_defconfig` y la toolchain de la referencia, la compilación limpia tardó 9,786 s. El binario y Flash aumentaron 160 B y la RAM principal aumentó 32 B. El uso de CCM se mantuvo. El desglose de secciones, los denominadores y el inventario por módulo están en [OPTIMIZATION.md](OPTIMIZATION.md).
+
+## Resultado de recepción de posición externa
+
+`python3 -B test_firmware.py` devolvió **0**. Pasaron las **652 comprobaciones existentes** (14 de contrato simulado, 43 de seguridad C, 572 C oficiales y 23 Python oficiales) y **27 nuevas**.
+
+| Capa nueva | Resultado y cobertura |
+|---|---|
+| Transporte Python | 7 aprobadas. Inyección en memoria, bytes de ambos formatos, unidades y signos, captura obsoleta, futura o duplicada y fallo de envío. |
+| Decodificadores C | 15 aprobadas. Paquetes reales, edad, tamaños, valores no finitos, precisión en metros y compatibilidad compacta, de pose y de parada heredada. |
+| EKF original en C | 5 aprobadas. Corrección XYZ, conservación del rumbo en el caso ensayado, vencimiento en cola, desbordamiento de reloj y ruta de deck sin cambio. |
+
+El banco C incluye los fuentes originales y el módulo real de medida de posición. Simula el transporte, la cola a la entrada y el reloj. Ejecuta el despacho de posición del EKF con las rutinas numéricas reales. Las pruebas no reproducen la planificación RTOS, los retrasos del radio ni el comportamiento de vuelo. El informe conserva el estado `not_run` para hardware y separa `python_position` y `c_localization` de `simulated` y `c_safety`. [Banco C](../../tests_lite/c/localization_regression.c) · [Pruebas del cliente](../../tests_lite/test_external_position.py)

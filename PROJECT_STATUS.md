@@ -62,8 +62,15 @@
 - Se incorporaron los objetivos orientativos de reducción del 20 % del binario y 40 % tanto de RAM principal como de CCM. El [inventario de recursos](docs/lite/OPTIMIZATION.md) mide el firmware corregido y documenta candidatos, estimaciones y un procedimiento de medición dinámica.
 - Frente a la referencia, el firmware corregido añade 160 B de binario, 160 B de Flash y 32 B de RAM principal. CCM queda en 55 640 B. Se conservó la configuración original y no se excluyeron componentes.
 
+## Entrada de posición externa
+
+- Se conserva el formato original de posición CRTP y se añade XYZ Lite v1 con edad declarada. Las entradas se validan en el receptor y la etapa de consumo del EKF descarta muestras expiradas. [Contrato y límites de frescura](docs/lite/INTERFACES.md)
+- [`crazyflie_lite.py`](crazyflie_lite.py) ofrece publicación XYZ mediante un transporte inyectado. No incluye conexión ni actuación.
+- Pasaron 679 comprobaciones de software, incluidas las 652 existentes, 7 del cliente y 20 del decoder y el EKF en C. La compilación quedó en 310 880 B de binario, 310 424 B de Flash, 102 804 B de RAM y 55 640 B de CCM. [Pruebas](docs/lite/TESTING.md) · [Recursos y perfil candidato](docs/lite/OPTIMIZATION.md)
+
 ## Pendientes
 
 - Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), incluidos los plazos operativos y la validación futura de los demás decodificadores.
 - Evaluar las exclusiones candidatas y medir dinámicamente CPU, heap, pilas y colas antes de redimensionar reservas, con autorización previa para cualquier ensayo físico.
+- Aprobar una política de sesión y latencia de transporte, el manejo de marcos y la confirmación del EKF activo antes de usar XYZ para controlar vuelo.
 - Confirmar el perfil de hélices del Crazyflie 2.1 antes de planificar pruebas físicas.

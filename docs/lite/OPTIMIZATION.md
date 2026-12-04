@@ -74,3 +74,28 @@ Las cifras de esta tabla son **huellas actuales medidas** de símbolos concretos
 2. En un ensayo futuro autorizado, registrar heap libre y mínimo histórico mediante `xPortGetFreeHeapSize()` y `xPortGetMinimumEverFreeHeapSize()`. Capturar margen de pila por tarea mediante `uxTaskGetStackHighWaterMark()` y convertir unidades del puerto a bytes. Instrumentar ocupación máxima, rechazos y pérdidas de colas sin aumentar de forma material la carga observada. Registrar qué tareas arrancan y cuáles permanecen inactivas.
 3. Medir carga por tarea con `uxTaskGetSystemState()` y el contador de ejecución existente. [`sysload.c`](../../src/modules/src/sysload.c) ofrece un punto de partida por intervalos. Separar tiempo de interrupción, carga de la telemetría y tiempo ocioso. Usar `usecTimestamp()` o instrumentación equivalente para duración de estimación, control, supervisor y salida. Registrar percentiles, máximos, jitter y plazos perdidos. El log `stabilizer.intToOut` ya observa la latencia sensor-salida. [Estabilizador](../../src/modules/src/stabilizer.c) · [Configuración de métricas](../../src/config/config.h)
 4. Repetir con igual configuración, frecuencia de comandos, carga de posición, telemetría, pérdidas y ráfagas. Someter a carga los caminos de emergencia y recuperación. Definir márgenes con medidas de peor caso y validar la estabilidad y la precisión antes de aceptar recortes. En esta fase solo se midieron recursos estáticos y compilación.
+
+## Posición XYZ, EKF y perfil mínimo candidato
+
+La ruta `CRTP → cola de medidas → updatePositionMeasurement() → kalmanCoreUpdateWithPosition()` opera sobre un vector XYZ en metros. Las medidas TDoA necesitan geometría de anclas y tienen una rama y un modelo separados. **TDoA y TWR no son necesarios** para la entrada XYZ genérica. [Despacho del EKF](../../src/modules/src/estimator/estimator_kalman.c) · [Medida XYZ](../../src/modules/src/kalman_core/mm_position.c) · [Modelos Loco de Bitcraze](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/functional-areas/loco-positioning-system/kalman_measurement_models/)
+
+| Grupo Kconfig | Candidato para un experimento futuro |
+|---|---|
+| Plataforma y estimación | Partir de `cf2_defconfig` y mantener `CONFIG_PLATFORM_CF2=y`, IMU, alimentación, supervisor, radio, CRTP, PID y `CONFIG_ESTIMATOR_KALMAN_ENABLE=y`. Evaluar seleccionar `CONFIG_ESTIMATOR_KALMAN=y` para el perfil Lite. Mantener `CONFIG_ESTIMATOR_UKF_ENABLE=n` y el comportamiento del EKF para vuelo. |
+| Loco y TDoA | Probar `CONFIG_DECK_LOCO=n`. `DECK_LOCO_ALGORITHM_*` se vuelve inaplicable. El fallback `ESTIMATOR_KALMAN_TDOA_OUTLIERFILTER_FALLBACK` ya está desactivado. `tdoaEngineInstance.o` sí depende de Loco, mientras que `mm_tdoa.o` y `mm_tdoa_robust.o` se compilan en el núcleo Kalman. Desactivar un deck puede dejar sus actualizaciones genéricas enlazadas; confirmarlo en el MAP. |
+| Otros posicionamientos de decks | Evaluar separadamente `CONFIG_DECK_LIGHTHOUSE=n` y, si no se requieren como respaldo o diagnóstico, `CONFIG_DECK_FLOW=n`, `CONFIG_DECK_ZRANGER=n` y `CONFIG_DECK_ZRANGER2=n`. Conservar la supervisión de decks. Revisar barómetro, sensores y protecciones de suelo antes de cualquier cambio de perfil. |
+
+El estado TDoA mantiene **13 776 B de CCM** y el inventario atribuye **12 236 B de Flash y 2 965 B de RAM** a rutas Lighthouse. El archivo del actualizador TDoA robusto aporta **2 580 B de RAM** en el inventario original. Son huellas para priorizar experimentos, no deltas medidos de un perfil recortado y no deben sumarse como ahorro garantizado. El perfil candidato no se aplicó ni se compiló en esta fase. [Kconfig de estimadores](../../src/modules/src/Kconfig) · [Kconfig de decks](../../src/deck/drivers/src/Kconfig) · [Reglas de enlace Kalman](../../src/modules/src/kalman_core/Kbuild)
+
+### Medición tras implementar la recepción de posición
+
+Mismo `cf2_defconfig`, entorno Pixi y 24 trabajos. Tiempo de compilación limpia de 10,644 s. El SHA-256 de `.config` coincide con [BASELINE.md](BASELINE.md).
+
+| Métrica | Implementación XYZ | Cambio frente al firmware con correcciones de seguridad | Cambio frente a la referencia original |
+|---|---:|---:|---:|
+| Binario | 310 880 B | +656 B | +816 B |
+| Flash | 310 424 B | +656 B | +816 B |
+| RAM principal | 102 804 B | +8 B | +40 B |
+| CCM | 55 640 B | 0 B | 0 B |
+
+El ELF atribuye el incremento de RAM a dos símbolos `ext_pos` que pasan de 20 a 24 B por el nuevo campo de timestamp. El tamaño del búfer de la cola de medidas sigue en 960 B. Los componentes, pilas y reservas conservan la configuración previa.

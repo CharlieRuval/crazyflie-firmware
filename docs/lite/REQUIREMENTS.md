@@ -31,3 +31,9 @@ Objetivos orientativos respecto a [BASELINE.md](BASELINE.md): −20 % de binario
 - **Alcance.** Verificar que interfaces originales, diagnósticos y comandos heredados no habilitan un cuarto modo o una ruta alternativa de actuación.
 
 Las convenciones propuestas están en [Interfaces](INTERFACES.md). Los requisitos de fallo y los criterios pendientes de aprobación están en [Seguridad](SAFETY.md) y [Plan de implementación](IMPLEMENTATION_PLAN.md).
+
+## Recepción XYZ implementada
+
+La entrada XYZ externa usa metros en el marco global fijo y es independiente del proveedor y del modo. Se conserva el formato CRTP original y se añade una variante Lite versionada que transporta la edad declarada al emitir. El receptor valida estructura y valores. El EKF descarta muestras de este servicio que excedan la edad admitida al consumirlas. El formato heredado permite aplicar ese límite desde la llegada local.
+
+La biblioteca [crazyflie_lite.py](../../crazyflie_lite.py) requiere un transporte inyectado y no concede autoridad de actuación. La validez de posición como condición de operación seguirá siendo una decisión separada del supervisor en las fases de vuelo.

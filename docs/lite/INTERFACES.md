@@ -73,3 +73,16 @@ Propuesta para Lite: declarar el marco y el rumbo inicial con el dron desarmado,
 | Tasas corporales completas, motores individuales y muestras con edad verificable | No hay un contrato original equivalente que cubra el significado, frescura y autoridad propuestos. Los campos, negociación, límites y reuso de canales siguen pendientes. |
 
 Referencias oficiales. [Supervisor CRTP](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/functional-areas/crtp/crtp_supervisor/) · [Protocolo CRTP](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/functional-areas/crtp/) · [API de supervisor en Python](https://www.bitcraze.io/documentation/repository/crazyflie-lib-python/master/api/cflib/crazyflie/supervisor/)
+
+## Contrato XYZ disponible
+
+| Variante | Puerto / canal | Carga útil |
+|---|---|---|
+| Compatible con Bitcraze | 6 / 0 | 12 bytes, tres flotantes IEEE 754 little endian en orden X, Y, Z. Fecha local de referencia al recibir. |
+| Lite v1 | 6 / 3 | 15 bytes, formato `<BHfff`: versión 1, edad en ms sin signo, X, Y, Z. |
+
+`CrazyflieLite(transport, clock_ns=...)` acepta una abstracción `send_packet(port, channel, payload)`. `publish_position(ExternalPosition(x, y, z, captured_ns))` usa v1. Para un receptor original, `legacy=True` solicita explícitamente el formato 6/0. No hay negociación ni fallback automático. El tiempo de captura debe proceder del mismo reloj monotónico del host. El cliente verifica orden, rechaza captura futura o caducada y redondea la edad hacia arriba antes de serializarla. La marca de último envío solo avanza si el transporte retorna sin error.
+
+Los ejes y signos se preservan en el paquete. La transformación de proveedor a marco global dextrógiro con Z arriba se hace aguas arriba en Python. El receptor admite coordenadas finitas hasta ±1 000 m como límite numérico y una desviación configurada finita positiva en el intervalo `[10⁻⁶, 1000]` m. Rechaza edad a partir de 250 ms, incluida la acumulada en cola. Son límites iniciales del banco y la implementación, sujetos a validación operativa. [Formato original de localización](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/functional-areas/crtp/crtp_localization/) · [Marco Crazyflie 2.x](https://www.bitcraze.io/documentation/system/platform/cf2-coordinate-system/)
+
+El firmware interpreta edad v1 como declarada al serializar y suma el tiempo local en cola mediante diferencia del contador. El paquete no aporta sincronización de relojes, tiempo de transporte, identidad de sesión ni secuencia. Quedan pendientes detección de repeticiones y demoras en tránsito, límites de innovación y política para aceptar la compatibilidad 6/0 durante operación. Las rutas heredadas de pose se mantienen y validan tamaños y valores antes de encolar, pero no adquieren edad de captura. El banco verificó que una corrección XYZ sintética conserva el rumbo inicial del cuaternión en el caso ensayado. Posición estacionaria por sí sola no determina el rumbo.
