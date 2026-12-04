@@ -45,8 +45,9 @@
 // - SUPERVISOR_CH_INFO handled in a low-priority task via queue
 
 static bool isInit = false;
-static bool isEmergencyStopRequested = false;
-static uint32_t emergencyStopWatchdogNotificationTick = 0;
+static volatile bool isEmergencyStopRequested = false;
+static volatile bool emergencyStopWatchdogActive = false;
+static uint32_t emergencyStopWatchdogNotificationTick;
 
 STATIC_MEM_TASK_ALLOC(supervisorTask, SUPERVISOR_TASK_STACKSIZE);
 
@@ -152,11 +153,14 @@ static void handleSupervisorCommand(CRTPPacket* p)
             break;
 
         case CMD_EMERGENCY_STOP_WATCHDOG:
-            emergencyStopWatchdogNotificationTick = xTaskGetTickCount();
+            crtpSupervisorNotifyEmergencyStopWatchdog();
             break;
 
         case CMD_ARM_SYSTEM:
         {
+            if (p->size < 2) {
+                return;
+            }
             const bool doArm = data[0];
             const bool success = supervisorRequestArming(doArm);
 
@@ -191,15 +195,26 @@ void crtpSupervisorSetEmergencyStop(void) {
 }
 
 void crtpSupervisorNotifyEmergencyStopWatchdog(void) {
+    taskENTER_CRITICAL();
     emergencyStopWatchdogNotificationTick = xTaskGetTickCount();
+    emergencyStopWatchdogActive = true;
+    taskEXIT_CRITICAL();
 }
 
 bool crtpSupervisorIsEmergencyStopRequested(void) {
     return isEmergencyStopRequested;
 }
 
-uint32_t crtpSupervisorGetEmergencyStopWatchdogNotificationTick(void) {
-    return emergencyStopWatchdogNotificationTick;
+bool crtpSupervisorIsEmergencyStopWatchdogExpired(uint32_t timeoutTicks) {
+    if (!emergencyStopWatchdogActive) {
+        return false;
+    }
+
+    taskENTER_CRITICAL();
+    const uint32_t tick = xTaskGetTickCount();
+    const uint32_t age = tick - emergencyStopWatchdogNotificationTick;
+    taskEXIT_CRITICAL();
+    return age >= timeoutTicks;
 }
 
 static void sendSupervisorResponse(uint8_t channel, uint8_t cmd, const void* data, uint8_t len)

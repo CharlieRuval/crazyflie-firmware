@@ -64,6 +64,6 @@ void crtpSupervisorInit(void);
 void crtpSupervisorSetEmergencyStop(void);
 void crtpSupervisorNotifyEmergencyStopWatchdog(void);
 bool crtpSupervisorIsEmergencyStopRequested(void);
-uint32_t crtpSupervisorGetEmergencyStopWatchdogNotificationTick(void);
+bool crtpSupervisorIsEmergencyStopWatchdogExpired(uint32_t timeoutTicks);
 
 #endif

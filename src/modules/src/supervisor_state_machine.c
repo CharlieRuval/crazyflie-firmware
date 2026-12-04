@@ -245,6 +245,12 @@ static SupervisorStateTransition_t transitionsFlying[] = {
 
 static SupervisorStateTransition_t transitionsLanded[] = {
   {
+    .newState = supervisorStateExceptFreeFall,
+    .triggers = SUPERVISOR_CB_EMERGENCY_STOP,
+    .triggerCombiner = supervisorAny,
+    .blockerCombiner = supervisorNever,
+  },
+  {
     .newState = supervisorStateReset,
 
     .triggers = SUPERVISOR_CB_LANDING_TIMEOUT,

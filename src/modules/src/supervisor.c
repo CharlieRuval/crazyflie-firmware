@@ -260,6 +260,10 @@ static bool isMotorsNotResponding(SupervisorMem_t* this, const uint32_t currentT
 #endif
 
 bool supervisorRequestArming(const bool doArm) {
+  if (doArm && supervisorIsEmergencyStopActive()) {
+    return false;
+  }
+
   if (doArm == supervisorMem.isArmingActivated) {
     return true;
   }
@@ -358,15 +362,16 @@ static bool isTumbledCheck(SupervisorMem_t* this, const sensorData_t *data, cons
   return false;
 }
 
-static bool checkEmergencyStopWatchdog(const uint32_t tick) {
-  bool isOk = true;
-
-  const uint32_t latestNotification = crtpSupervisorGetEmergencyStopWatchdogNotificationTick();
-  if (latestNotification > 0) {
-    isOk = tick < (latestNotification + DEFAULT_EMERGENCY_STOP_WATCHDOG_TIMEOUT);
+bool supervisorIsEmergencyStopActive(void) {
+  if (crtpSupervisorIsEmergencyStopRequested()) {
+    return true;
   }
-
-  return isOk;
+  if (supervisorMem.paramEmergencyStop ||
+      crtpSupervisorIsEmergencyStopWatchdogExpired(DEFAULT_EMERGENCY_STOP_WATCHDOG_TIMEOUT)) {
+    crtpSupervisorSetEmergencyStop();
+    return true;
+  }
+  return false;
 }
 
 static void postTransitionActions(SupervisorMem_t* this, const supervisorState_t previousState, const uint32_t currentTick) {
@@ -486,15 +491,7 @@ static supervisorConditionBits_t updateAndPopulateConditions(SupervisorMem_t* th
     conditions |= SUPERVISOR_CB_COMMANDER_WDT_TIMEOUT;
   }
 
-  if (!checkEmergencyStopWatchdog(currentTick)) {
-    conditions |= SUPERVISOR_CB_EMERGENCY_STOP;
-  }
-
-  if (crtpSupervisorIsEmergencyStopRequested()) {
-    conditions |= SUPERVISOR_CB_EMERGENCY_STOP;
-  }
-
-  if (this->paramEmergencyStop) {
+  if (supervisorIsEmergencyStopActive()) {
     conditions |= SUPERVISOR_CB_EMERGENCY_STOP;
   }
 
@@ -643,11 +640,12 @@ void supervisorOverrideSetpoint(setpoint_t* setpoint) {
 
 bool supervisorAreMotorsAllowedToRun() {
   SupervisorMem_t* this = &supervisorMem;
-  return (this->state == supervisorStateArming) ||
-         (this->state == supervisorStateReadyToFly) ||
-         (this->state == supervisorStateFlying) ||
-         (this->state == supervisorStateWarningLevelOut) ||
-         (this->state == supervisorStateLanded);
+  return !supervisorIsEmergencyStopActive() &&
+         ((this->state == supervisorStateArming) ||
+          (this->state == supervisorStateReadyToFly) ||
+          (this->state == supervisorStateFlying) ||
+          (this->state == supervisorStateWarningLevelOut) ||
+          (this->state == supervisorStateLanded));
 }
 
 void infoDump(const SupervisorMem_t* this) {

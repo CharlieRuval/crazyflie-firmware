@@ -9,7 +9,7 @@ void resetSupervisorFixture(supervisorState_t state, bool armed)
   };
 }
 
-bool watchdogHealthyAt(uint32_t tick)
+void setEmergencyStopParameter(bool active)
 {
-  return checkEmergencyStopWatchdog(tick);
+  supervisorMem.paramEmergencyStop = active;
 }

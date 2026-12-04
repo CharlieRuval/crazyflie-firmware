@@ -59,6 +59,7 @@ void supervisorOverrideSetpoint(setpoint_t* setpoint);
  * @return true  OK to spin motors
  * @return false Not OK to spin motors
  */
+bool supervisorIsEmergencyStopActive(void);
 bool supervisorAreMotorsAllowedToRun();
 
 /**

@@ -133,6 +133,8 @@ static bool isInit = false;
 static uint64_t lastCycleTime;
 static uint32_t cycleTime;
 
+static void motorsWriteRatio(uint32_t id, uint16_t ratio);
+
 
 /* Private functions */
 
@@ -377,9 +379,14 @@ bool motorsTest(void)
 
 void motorsStop()
 {
+  if (!isInit) {
+    return;
+  }
+
   for (int i = 0; i < NBR_OF_MOTORS; i++)
   {
-    motorsSetRatio(MOTORS[i], powerDistributionStopRatio(i));
+    // A stop must bypass diagnostic overrides.
+    motorsWriteRatio(MOTORS[i], powerDistributionStopRatio(i));
   }
 
 #ifdef CONFIG_MOTORS_ESC_PROTOCOL_DSHOT
@@ -737,28 +744,33 @@ void motorsSetRatio(uint32_t id, uint16_t ithrust)
       }
     }
 
-    motor_ratios[id] = ratio;
+    motorsWriteRatio(id, ratio);
+  }
+}
 
-    if (motorMap[id]->drvType == BRUSHLESS)
-    {
+static void motorsWriteRatio(uint32_t id, uint16_t ratio)
+{
+  motor_ratios[id] = ratio;
+
+  if (motorMap[id]->drvType == BRUSHLESS)
+  {
 #ifdef CONFIG_MOTORS_ESC_PROTOCOL_DSHOT
-      // Prepare DSHOT, firing it will be done synchronously with motorsBurstDshot.
-      motorsPrepareDshot(id, ratio);
+    // Prepare DSHOT, firing it will be done synchronously with motorsBurstDshot.
+    motorsPrepareDshot(id, ratio);
 #else
-      motorMap[id]->setCompare(motorMap[id]->tim, motorsBLConv16ToBits(ratio));
+    motorMap[id]->setCompare(motorMap[id]->tim, motorsBLConv16ToBits(ratio));
 #endif
-    }
-    else
-    {
-      motorMap[id]->setCompare(motorMap[id]->tim, motorsConv16ToBits(ratio));
-    }
+  }
+  else
+  {
+    motorMap[id]->setCompare(motorMap[id]->tim, motorsConv16ToBits(ratio));
+  }
 
-    if (id == MOTOR_M1)
-    {
-      uint64_t currTime = usecTimestamp();
-      cycleTime = currTime - lastCycleTime;
-      lastCycleTime = currTime;
-    }
+  if (id == MOTOR_M1)
+  {
+    uint64_t currTime = usecTimestamp();
+    cycleTime = currTime - lastCycleTime;
+    lastCycleTime = currTime;
   }
 }
 
