@@ -7,3 +7,4 @@
 - Se documentan el inventario de herramientas, las dependencias y las rutas de compilación y pruebas del firmware original.
 - Se registra el bloqueo de autenticación HTTPS al publicar la rama.
 - Se publica la rama `lite` en el fork y se configura su seguimiento de `origin/lite`.
+- Se automatiza la referencia de compilación de `cf2` con Pixi y se documentan sus métricas y pruebas de software.

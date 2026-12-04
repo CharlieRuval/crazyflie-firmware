@@ -29,9 +29,14 @@
 - [GCC ARM en Ubuntu Resolute](https://packages.ubuntu.com/ca/resolute/gcc-arm-none-eabi)
 - [Archivo de bloqueo de Pixi](https://pixi.prefix.dev/latest/workspace/lockfile/)
 
+## Referencia de compilación cf2
+
+- Se preparó el entorno local con Pixi 0.78.0 y archivos de bloqueo. Se compiló la configuración oficial `cf2_defconfig` del firmware original en Ubuntu 26.04.1 LTS.
+- Las compilaciones limpias produjeron el mismo binario de 310 064 bytes. Las métricas, hashes, versiones y problemas de las pruebas se documentan en [la referencia](docs/lite/BASELINE.md).
+- `tools/build/lite-baseline cf2 --tests` reproduce la preparación, la compilación y las pruebas oficiales en la VM. La ejecución completa pasó 572 pruebas C y 23 de Python. Las salidas se conservan localmente en directorios ignorados por Git.
+
 ## Pendientes
 
-- Establecer y documentar una referencia del comportamiento del firmware original antes de modificarlo.
 - Crear `test_firmware.py` en la raíz y distinguir las pruebas de software de las pruebas sobre hardware.
 - Definir el alcance funcional de Lite antes de implementar características.
-- Esperar autorización antes de instalar y validar las herramientas.
+- Confirmar la variante física y el perfil de hélices antes de planificar pruebas sobre el dron.

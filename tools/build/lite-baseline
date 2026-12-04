@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ! "${1:-}" =~ ^(cf2|cf21bl|bolt|tag|flapper)$ || $# -gt 2 || ( $# -eq 2 && "$2" != --tests ) ]]; then
+    echo "Uso: $0 {cf2|cf21bl|bolt|tag|flapper} [--tests]" >&2
+    exit 2
+fi
+platform=$1
+cd "$(git rev-parse --show-toplevel)"
+if [[ ${2:-} == --tests && ( -e build || -L build ) ]]; then
+    echo "Las pruebas oficiales requieren que la ruta build esté libre." >&2
+    exit 2
+fi
+
+cache="$PWD/.cache/crazyflie-lite"
+pixi="$cache/pixi"
+version=0.78.0
+archive=pixi-x86_64-unknown-linux-musl.tar.gz
+checksum=afe2e5ff0e23de0557d2fae1b08ec1f3445c79dc28abecf88b272d1f04c3a8bf
+if [[ "$(uname -s):$(uname -m)" != Linux:x86_64 ]]; then
+    echo "El entorno fijado por este script requiere Linux x86-64." >&2
+    exit 2
+fi
+mkdir -p "$cache"
+export PIXI_CACHE_DIR="$cache/pixi-cache"
+export UV_CACHE_DIR="$cache/uv-cache"
+if [[ ! -x "$pixi" ]]; then
+    download=$(mktemp -d "$cache/download.XXXXXXXX")
+    wget --timeout=30 -O "$download/$archive" "https://github.com/prefix-dev/pixi/releases/download/v$version/$archive"
+    printf '%s  %s\n' "$checksum" "$download/$archive" | sha256sum -c -
+    tar -xzf "$download/$archive" -C "$download" pixi
+    mv "$download/pixi" "$pixi"
+fi
+[[ "$("$pixi" --version)" == "pixi $version" ]]
+
+submodules=$(git submodule status --recursive)
+if [[ -z "$submodules" ]] || grep -q '^[+-U]' <<< "$submodules"; then
+    echo "Comprueba que los submódulos recursivos estén en los commits registrados." >&2
+    exit 1
+fi
+
+run=$(mktemp -d "$cache/$platform.XXXXXXXX")
+out="$run/build"
+jobs=$(nproc)
+echo "Resultados en $run"
+{
+    git rev-parse HEAD
+    printf '%s\n' "$submodules"
+    sha256sum pixi.lock
+    "$pixi" --version
+    printf 'config=%s_defconfig jobs=%s\n' "$platform" "$jobs"
+} > "$run/environment.log"
+
+"$pixi" install --locked
+"$pixi" run --locked bash -ec '
+    make --version | sed -n "1p"
+    gcc --version | sed -n "1p"
+    python3 --version
+    arm-none-eabi-gcc --version | sed -n "1p"
+    arm-none-eabi-size --version | sed -n "1p"
+' | tee -a "$run/environment.log"
+"$pixi" run --locked make KBUILD_OUTPUT="$out" "${platform}_defconfig" 2>&1 | tee "$run/config.log"
+TIMEFORMAT='Tiempo de compilación: %3R s reales'
+{ time "$pixi" run --locked make KBUILD_OUTPUT="$out" -j"$jobs"; } 2>&1 | tee "$run/build.log"
+sha256sum "$out/.config" "$out/$platform.bin" | tee "$run/checksums.log"
+stat -c 'Tamaño del binario: %s bytes' "$out/$platform.bin" | tee "$run/binary.log"
+
+if [[ ${2:-} == --tests ]]; then
+    test_env="$PWD/tools/build/lite-test-env"
+    "$pixi" install --locked --manifest-path "$test_env/pixi.toml"
+    export LITE_TEST_PREFIX="$test_env/.pixi/envs/default"
+
+    # Los dos runners oficiales leen la configuración desde build/.
+    ln -sT -- "$out" build
+    trap 'unlink -- build' EXIT
+    unit_status=0
+    python_status=0
+    "$pixi" run --locked bash -ec '
+        export PATH="$PATH:$LITE_TEST_PREFIX/bin"
+        make --eval="unit: ARCH_CFLAGS += -D_DEFAULT_SOURCE" unit UNIT_TEST_STYLE=min
+    ' 2>&1 | tee "$run/unit.log" || unit_status=$?
+    "$pixi" run --locked bash -ec '
+        export PATH="$PATH:$LITE_TEST_PREFIX/bin"
+        make test_python PYTHON="$LITE_TEST_PREFIX/bin/python" LDFLAGS="${LDFLAGS:-}"
+    ' 2>&1 | tee "$run/test-python.log" || python_status=$?
+    printf 'unit=%s python=%s\n' "$unit_status" "$python_status" | tee "$run/test-status.log"
+    (( unit_status == 0 && python_status == 0 ))
+fi
