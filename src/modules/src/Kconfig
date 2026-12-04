@@ -53,6 +53,12 @@ config CONTROLLER_OOT
     bool "Out-of-tree controller"
     default n
 
+config LITE_PID_ONLY
+    bool "Build only the PID controller"
+    depends on CONTROLLER_PID
+    help
+        Retain the PID controller and omit the alternative flight controllers.
+
 config ESTIMATOR_KALMAN_ENABLE
     bool "Enable Kalman Estimator"
     default y
@@ -125,11 +131,24 @@ config ESTIMATOR_COMPLEMENTARY
 
 endchoice
 
+config LITE_EKF_ONLY
+    bool "Build only the Kalman estimator"
+    depends on ESTIMATOR_KALMAN && !ESTIMATOR_UKF_ENABLE
+    help
+        Retain the EKF and omit the complementary estimator.
+
 config ESTIMATOR_OOT
     bool "Out-of-tree estimator"
     default n
 
 endmenu
+
+config CRTP_HIGH_LEVEL_COMMANDER
+    bool
+    default y
+    prompt "Enable the CRTP high-level commander" if !APP_API_TEST
+    help
+        Enable onboard trajectory planning and the CRTP high-level commander.
 
 menu "Motor configuration"
 

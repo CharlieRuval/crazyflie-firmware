@@ -24,6 +24,7 @@
  *
  */
 #include <string.h>
+#include "autoconf.h"
 
 #include "FreeRTOS.h"
 #include "task.h"
@@ -42,11 +43,15 @@ static bool isInit;
 // modeDisable for all stab_mode_t members and zero for all physical values.
 // In other words, the controller should cut power upon recieving it.
 const static setpoint_t nullSetpoint;
+#ifdef CONFIG_CRTP_HIGH_LEVEL_COMMANDER
 static state_t lastState;
+#endif
 const static int priorityDisable = COMMANDER_PRIORITY_DISABLE;
 
 static uint32_t lastUpdate;
+#ifdef CONFIG_CRTP_HIGH_LEVEL_COMMANDER
 static bool enableHighLevel = false;
+#endif
 
 static QueueHandle_t setpointQueue;
 STATIC_MEM_QUEUE_ALLOC(setpointQueue, 1, sizeof(setpoint_t));
@@ -65,7 +70,9 @@ void commanderInit(void)
   xQueueSend(priorityQueue, &priorityDisable, 0);
 
   crtpCommanderInit();
+#ifdef CONFIG_CRTP_HIGH_LEVEL_COMMANDER
   crtpCommanderHighLevelInit();
+#endif
   lastUpdate = xTaskGetTickCount();
 
   isInit = true;
@@ -83,16 +90,20 @@ void commanderSetSetpoint(setpoint_t *setpoint, int priority)
     // This is a potential race but without effect on functionality
     xQueueOverwrite(setpointQueue, setpoint);
     xQueueOverwrite(priorityQueue, &priority);
+#ifdef CONFIG_CRTP_HIGH_LEVEL_COMMANDER
     if (priority > COMMANDER_PRIORITY_HIGHLEVEL) {
       // Stop the high-level planner so it will forget its current state
       crtpCommanderHighLevelStop();
     }
+#endif
   }
 }
 
 void commanderRelaxPriority()
 {
+#ifdef CONFIG_CRTP_HIGH_LEVEL_COMMANDER
   crtpCommanderHighLevelTellState(&lastState);
+#endif
   int priority = COMMANDER_PRIORITY_LOWEST;
   xQueueOverwrite(priorityQueue, &priority);
 }
@@ -105,7 +116,9 @@ void commanderGetSetpoint(setpoint_t *setpoint, const state_t *state)
   // This copying is not strictly necessary because stabilizer.c already keeps
   // a static state_t containing the most recent state estimate. However, it is
   // not accessible by the public interface.
+#ifdef CONFIG_CRTP_HIGH_LEVEL_COMMANDER
   lastState = *state;
+#endif
 }
 
 bool commanderTest(void)
@@ -154,6 +167,8 @@ PARAM_GROUP_START(commander)
  * This parameter does not change anything and does not provide any functionality. There is no need
  * to set it before using the high level commander. See %https://github.com/bitcraze/crazyflie-firmware/pull/903
  */
+#ifdef CONFIG_CRTP_HIGH_LEVEL_COMMANDER
 PARAM_ADD_CORE(PARAM_UINT8, enHighLevel, &enableHighLevel)
+#endif
 
 PARAM_GROUP_STOP(commander)

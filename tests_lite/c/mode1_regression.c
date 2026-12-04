@@ -1,6 +1,8 @@
 /* The controller output remains in memory. This test never links a motor driver. */
 #include <stdio.h>
+#include "autoconf.h"
 #include "controller_pid.c"
+#include "controller.h"
 #include "supervisor.h"
 #include "supervisor_state_machine.h"
 
@@ -97,5 +99,10 @@ int main(void)
   /* Characterization only. Never hand a nonfinite setpoint to the PID. */
   check("decoder_nonfinite_values_require_validation_before_pid",
         isnan(sp.velocity.x) && isinf(sp.attitudeRate.yaw));
+#ifdef CONFIG_LITE_PID_ONLY
+  controllerInit(ControllerTypeAutoSelect);
+  controllerInit(ControllerTypeMellinger);
+  check("pid_only_rejects_alternative_selection", controllerGetType() == ControllerTypePID);
+#endif
   return failures ? 1 : 0;
 }

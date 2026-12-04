@@ -72,7 +72,9 @@ static motors_thrust_uncapped_t motorThrustBatCompUncapped;
 static motors_thrust_pwm_t motorPwm;
 
 // For scratch storage - never logged or passed to other subsystems.
+#ifdef CONFIG_CRTP_HIGH_LEVEL_COMMANDER
 static setpoint_t tempSetpoint;
+#endif
 
 static StateEstimatorType estimatorType;
 static ControllerType controllerType;
@@ -330,11 +332,13 @@ static void stabilizerTask(void* param)
 
       // Critical for safety, be careful if you modify this code!
       const bool canFly = supervisorCanFly();
-      crtpCommanderBlock(!canFly);
 
+#ifdef CONFIG_CRTP_HIGH_LEVEL_COMMANDER
+      crtpCommanderBlock(!canFly);
       if (canFly && crtpCommanderHighLevelGetSetpoint(&tempSetpoint, &state, stabilizerStep)) {
         commanderSetSetpoint(&tempSetpoint, COMMANDER_PRIORITY_HIGHLEVEL);
       }
+#endif
       commanderGetSetpoint(&setpoint, &state);
 
       if (!canFly) {

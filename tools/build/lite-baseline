@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-    echo "Uso: $0 {cf2|cf21bl|bolt|tag|flapper} [--tests] [--profile {sin-loco|xyz}]" >&2
+    echo "Uso: $0 {cf2|cf21bl|bolt|tag|flapper} [--tests] [--profile {sin-loco|xyz|pid|ekf|decks|sin-hlc|pid-ekf|pid-ekf-decks|lite}]" >&2
     exit 2
 }
 
@@ -15,7 +15,7 @@ while (( $# )); do
     case "$1" in
         --tests) with_tests=true; shift ;;
         --profile)
-            [[ "$platform" == cf2 && "${2:-}" =~ ^(sin-loco|xyz)$ ]] || usage
+            [[ "$platform" == cf2 && "${2:-}" =~ ^(sin-loco|xyz|pid|ekf|decks|sin-hlc|pid-ekf|pid-ekf-decks|lite)$ ]] || usage
             profile=$2
             shift 2
             ;;
@@ -77,8 +77,15 @@ echo "Resultados en $run"
 ' | tee -a "$run/environment.log"
 "$pixi" run --locked make KBUILD_OUTPUT="$out" "${platform}_defconfig" 2>&1 | tee "$run/config.log"
 if [[ "$profile" != original ]]; then
-    fragment="configs/lite-experimental/$profile.conf"
-    "$pixi" run --locked bash scripts/kconfig/merge_config.sh -m -O "$out" "$out/.config" "$fragment" \
+    config_dir=configs/lite-experimental
+    case "$profile" in
+        sin-loco|xyz) fragments=("$config_dir/$profile.conf") ;;
+        pid-ekf) fragments=("$config_dir"/{xyz,pid,ekf}.conf) ;;
+        pid-ekf-decks) fragments=("$config_dir"/{xyz,pid,ekf,decks}.conf) ;;
+        lite) fragments=("$config_dir"/{xyz,pid,ekf,decks,sin-hlc}.conf) ;;
+        *) fragments=("$config_dir/xyz.conf" "$config_dir/$profile.conf") ;;
+    esac
+    "$pixi" run --locked bash scripts/kconfig/merge_config.sh -m -O "$out" "$out/.config" "${fragments[@]}" \
         2>&1 | tee -a "$run/config.log"
     "$pixi" run --locked make KBUILD_OUTPUT="$out" olddefconfig 2>&1 | tee -a "$run/config.log"
     while IFS= read -r setting; do
@@ -86,7 +93,7 @@ if [[ "$profile" != original ]]; then
             echo "Kconfig no aplicó: $setting" >&2
             exit 1
         fi
-    done < "$fragment"
+    done < <(cat "${fragments[@]}")
 fi
 TIMEFORMAT='Tiempo de compilación: %3R s reales'
 { time "$pixi" run --locked make KBUILD_OUTPUT="$out" -j"$jobs"; } 2>&1 | tee "$run/build.log"

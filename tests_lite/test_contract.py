@@ -1,6 +1,8 @@
+from dataclasses import replace
 import json
 import unittest
 
+from tests_lite.mode1_readiness import EstimatorEvidence, ReadinessLimits
 from tests_lite.simulation import (
     ContractSimulation, FakeClock, FakeMotorOutput, FakeTransport, STOPPED,
 )
@@ -304,3 +306,40 @@ class ContractTests(unittest.TestCase):
         self.assertTrue(self.model.emergency)
         self.assertFalse(self.model.armed)
         self.assertEqual(self.motors.values, STOPPED)
+
+
+class Mode1EstimatorReadinessTests(unittest.TestCase):
+    def setUp(self):
+        self.limits = ReadinessLimits(10, 250, 0.05, 3)
+        self.evidence = EstimatorEvidence(
+            ekf_active=True, alignment_confirmed=True, reset_pending=False,
+            generation=1, position_generation=1, update_age_ms=2, position_age_ms=20,
+            accepted_positions=3, state=(0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
+            position_variance=(0.01, 0.01, 0.01),
+        )
+
+    def assertNotReady(self, **changes):
+        self.assertFalse(replace(self.evidence, **changes).ready(self.limits))
+
+    def test_estimator_and_heading_must_be_confirmed(self):
+        self.assertTrue(self.evidence.ready(self.limits))
+        self.assertNotReady(ekf_active=False)
+        self.assertNotReady(alignment_confirmed=False)
+
+    def test_reset_requires_new_evidence_and_convergence(self):
+        self.assertNotReady(reset_pending=True)
+        self.assertNotReady(generation=2)
+        self.assertNotReady(generation=2, position_generation=2, accepted_positions=2)
+        recovered = replace(self.evidence, generation=2, position_generation=2)
+        self.assertTrue(recovered.ready(self.limits))
+
+    def test_stale_position_and_stale_state_are_independent(self):
+        self.assertNotReady(update_age_ms=10)
+        self.assertNotReady(position_age_ms=250)
+        self.assertNotReady(position_age_ms=-1)
+
+    def test_nonfinite_or_inconsistent_state_blocks_readiness(self):
+        self.assertNotReady(position_variance=(0.01, float("nan"), 0.01))
+        self.assertNotReady(position_variance=(0.01, 0.06, 0.01))
+        self.assertNotReady(state=(float("inf"),) + self.evidence.state[1:])
+        self.assertNotReady(state=(0,) * 10)

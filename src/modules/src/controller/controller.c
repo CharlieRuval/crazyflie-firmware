@@ -26,10 +26,12 @@ typedef struct {
 static ControllerFcns controllerFunctions[] = {
   {.init = 0, .test = 0, .update = 0, .name = "None"}, // Any
   {.init = controllerPidInit, .test = controllerPidTest, .update = controllerPid, .name = "PID"},
+#ifndef CONFIG_LITE_PID_ONLY
   {.init = controllerMellingerFirmwareInit, .test = controllerMellingerFirmwareTest, .update = controllerMellingerFirmware, .name = "Mellinger"},
   {.init = controllerINDIInit, .test = controllerINDITest, .update = controllerINDI, .name = "INDI"},
   {.init = controllerBrescianiniInit, .test = controllerBrescianiniTest, .update = controllerBrescianini, .name = "Brescianini"},
   {.init = controllerLeeFirmwareInit, .test = controllerLeeFirmwareTest, .update = controllerLeeFirmware, .name = "Lee"},
+#endif
   #ifdef CONFIG_CONTROLLER_OOT
   {.init = controllerOutOfTreeInit, .test = controllerOutOfTreeTest, .update = controllerOutOfTree, .name = "OutOfTree"},
   #endif
@@ -41,6 +43,12 @@ void controllerInit(ControllerType controller) {
     return;
   }
 
+#ifdef CONFIG_LITE_PID_ONLY
+  if (currentController == ControllerTypePID) {
+    return;
+  }
+  currentController = ControllerTypePID;
+#else
   ControllerType selectedController = controller;
 
   if (selectedController == ControllerTypeAutoSelect) {
@@ -62,6 +70,7 @@ void controllerInit(ControllerType controller) {
   }
 
   currentController = selectedController;
+#endif
 
   initController();
 

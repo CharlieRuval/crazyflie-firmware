@@ -564,6 +564,7 @@ static void updateLogData(SupervisorMem_t* this, const supervisorConditionBits_t
   if (this->isCrashed) {
     this->infoBitfield |= 0x0080;
   }
+#ifdef CONFIG_CRTP_HIGH_LEVEL_COMMANDER
   enum trajectory_state traj_state =  crtpCommanderHighLevelGetPlannerState();
 
   if ((traj_state & TRAJECTORY_STATE_FLYING) == TRAJECTORY_STATE_FLYING) {
@@ -575,6 +576,9 @@ static void updateLogData(SupervisorMem_t* this, const supervisorConditionBits_t
   if (traj_state == TRAJECTORY_STATE_DISABLED) {
       this->infoBitfield |= 0x0400;  // high level control is not producing setpoints
   }
+#else
+  this->infoBitfield |= 0x0400;  // High-level commander is unavailable.
+#endif
 
   if (conditions & SUPERVISOR_CB_DECK_FAULT) {
       this->infoBitfield |= 0x0800;  // a deck has reported a hardware fault

@@ -56,23 +56,25 @@ typedef struct {
 
 #define NOT_IMPLEMENTED ((void*)0)
 
-static EstimatorFcns estimatorFunctions[] = {
-    {
+static EstimatorFcns estimatorFunctions[StateEstimatorType_COUNT] = {
+    [StateEstimatorTypeAutoSelect] = {
         .init = NOT_IMPLEMENTED,
         .deinit = NOT_IMPLEMENTED,
         .test = NOT_IMPLEMENTED,
         .update = NOT_IMPLEMENTED,
         .name = "None",
     }, // Any estimator
-    {
+#ifndef CONFIG_LITE_EKF_ONLY
+    [StateEstimatorTypeComplementary] = {
         .init = estimatorComplementaryInit,
         .deinit = NOT_IMPLEMENTED,
         .test = estimatorComplementaryTest,
         .update = estimatorComplementary,
         .name = "Complementary",
     },
+#endif
 #ifdef CONFIG_ESTIMATOR_KALMAN_ENABLE
-    {
+    [StateEstimatorTypeKalman] = {
         .init = estimatorKalmanInit,
         .deinit = NOT_IMPLEMENTED,
         .test = estimatorKalmanTest,
@@ -80,8 +82,8 @@ static EstimatorFcns estimatorFunctions[] = {
         .name = "Kalman",
     },
 #endif
-#ifdef CONFIG_ESTIMATOR_UKF_ENABLE
-    {
+#if defined(CONFIG_ESTIMATOR_UKF_ENABLE) && !defined(CONFIG_LITE_EKF_ONLY)
+    [StateEstimatorTypeUkf] = {
 	    .init = errorEstimatorUkfInit,
 	    .deinit = NOT_IMPLEMENTED,
 	    .test = errorEstimatorUkfTest,
@@ -90,7 +92,7 @@ static EstimatorFcns estimatorFunctions[] = {
 	},
 #endif
 #ifdef CONFIG_ESTIMATOR_OOT
-    {
+    [StateEstimatorTypeOutOfTree] = {
         .init = estimatorOutOfTreeInit,
         .deinit = NOT_IMPLEMENTED,
         .test = estimatorOutOfTreeTest,
@@ -133,6 +135,12 @@ void stateEstimatorSwitchTo(StateEstimatorType estimator) {
     DEBUG_PRINT("Estimator type forced\n");
     newEstimator = forcedEstimator;
   }
+
+#ifdef CONFIG_LITE_EKF_ONLY
+  if (newEstimator == currentEstimator) {
+    return;
+  }
+#endif
 
   initEstimator(newEstimator);
   StateEstimatorType previousEstimator = currentEstimator;

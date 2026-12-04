@@ -1,9 +1,12 @@
+ifneq ($(CONFIG_LITE_PID_ONLY),y)
+lite_alternatives := y
+endif
 obj-y += attitude_pid_controller.o
-obj-y += controller_indi.o
-obj-y += controller_mellinger.o
+obj-$(lite_alternatives) += controller_indi.o
+obj-$(lite_alternatives) += controller_mellinger.o
 obj-y += controller.o
 obj-y += controller_pid.o
-obj-y += controller_brescianini.o
-obj-y += position_controller_indi.o
+obj-$(lite_alternatives) += controller_brescianini.o
+obj-$(lite_alternatives) += position_controller_indi.o
 obj-y += position_controller_pid.o
-obj-y += controller_lee.o
+obj-$(lite_alternatives) += controller_lee.o

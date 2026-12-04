@@ -165,7 +165,10 @@ def official_suites(directory, timeout, include_host=False, profile='original'):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=("all", "simulated", "official"), default="all")
-    parser.add_argument("--profile", choices=("original", "sin-loco", "xyz"), default="original")
+    parser.add_argument(
+        "--profile", choices=("original", "sin-loco", "xyz", "pid", "ekf", "decks", "sin-hlc", "pid-ekf", "pid-ekf-decks", "lite"),
+        default="original",
+    )
     parser.add_argument("--json", type=Path, help="ruta del informe JSON")
     parser.add_argument("--timeout", type=float, default=600, help="segundos por subproceso")
     args = parser.parse_args()
