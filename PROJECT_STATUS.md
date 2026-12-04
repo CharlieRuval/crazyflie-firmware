@@ -9,7 +9,7 @@
 ## Preparación de Git y del entorno
 
 - La identidad de Git facilitada por el usuario se configuró y verificó a nivel local. La rama activa era `lite` y el árbol estaba limpio al iniciar la fase. `master` conserva el commit de referencia.
-- `git push -u origin lite` llegó a GitHub pero falló porque Git no pudo obtener el usuario para HTTPS en la sesión. No se configuró seguimiento remoto. La publicación y su verificación están pendientes de autenticación.
+- El primer intento de publicación por HTTPS quedó bloqueado por falta de autenticación. Tras configurar GitHub CLI, `git push -u origin lite` creó la rama remota y configuró `origin/lite` como rama de seguimiento.
 - El entorno comprobado es Ubuntu 26.04.1 LTS amd64 con Git 2.53.0, Python 3.14.4, Bash 5.3.9, sed 4.9 y binutils nativo 2.46. Los 13 submódulos recursivos están inicializados en las revisiones registradas.
 - Faltan en el PATH Make, GCC/G++ nativos, GCC y binutils ARM, Ruby, Rake, SWIG, Docker, Pixi y Nix. No se detectaron instalados los paquetes `python3-dev` y `python3-venv`. Python ve PyYAML 6.0.3 y setuptools 78.1.1. Están ausentes NumPy, pytest, pip y ensurepip.
 - Se revisaron `README.md`, `Makefile`, `scripts/kconfig/Makefile`, `tools/make/targets.mk`, los scripts de `tools/build`, las pruebas, `pixi.toml`, `pixi.lock`, `flake.nix` y los flujos de CI y release. La CI ejecuta pruebas C y Python y compila con `bitcraze/builder`. Los pushes a `lite` no activan el disparador de push que está configurado para `master`.
@@ -34,5 +34,4 @@
 - Establecer y documentar una referencia del comportamiento del firmware original antes de modificarlo.
 - Crear `test_firmware.py` en la raíz y distinguir las pruebas de software de las pruebas sobre hardware.
 - Definir el alcance funcional de Lite antes de implementar características.
-- Completar la autenticación de GitHub, publicar `lite` con seguimiento y verificar el commit remoto.
 - Esperar autorización antes de instalar y validar las herramientas.
