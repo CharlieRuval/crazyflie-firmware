@@ -151,7 +151,7 @@ def official_suites(directory, timeout, include_host=False, profile='original'):
             link.unlink()
     if include_host:
         config = artifacts / "build/include/generated" if artifacts else None
-        for host_suite in ("safety", "localization", "mode1"):
+        for host_suite in ("safety", "localization", "mode1", "mode1_contract"):
             key = f"c_{host_suite}"
             if config and (config / "autoconf.h").is_file() and build_ok:
                 suites[key] = c_host_suite(directory, config, timeout, host_suite)
@@ -183,8 +183,8 @@ def main():
     directory = Path(tempfile.mkdtemp(prefix="test-run.", dir=CACHE))
     suites = {
         name: result("not_run", reason="Suite no seleccionada") for name in (
-            "simulated", "python_position", "build_cf2", "official_c", "official_python",
-            "official_runner", "c_safety", "c_localization", "c_mode1",
+            "simulated", "python_position", "python_mode1", "build_cf2", "official_c", "official_python",
+            "official_runner", "c_safety", "c_localization", "c_mode1", "c_mode1_contract",
         )
     }
     suites["hardware"] = result("not_run", reason="La ejecución solo admite pruebas de software")
@@ -193,6 +193,9 @@ def main():
             suites["simulated"] = python_suite(directory, args.timeout, "test_contract.py", "simulated")
             suites["python_position"] = python_suite(
                 directory, args.timeout, "test_external_position.py", "python-position",
+            )
+            suites["python_mode1"] = python_suite(
+                directory, args.timeout, "test_mode1_client.py", "python-mode1",
             )
         if args.suite in ("all", "official"):
             suites.update(official_suites(
@@ -204,10 +207,10 @@ def main():
         interrupted = False
 
     required = {
-        "simulated": ("simulated", "python_position"),
+        "simulated": ("simulated", "python_position", "python_mode1"),
         "official": ("build_cf2", "official_c", "official_python", "official_runner"),
     }
-    selected = (*required["simulated"], *required["official"], "c_safety", "c_localization", "c_mode1") if args.suite == "all" else required[args.suite]
+    selected = (*required["simulated"], *required["official"], "c_safety", "c_localization", "c_mode1", "c_mode1_contract") if args.suite == "all" else required[args.suite]
     passed = not interrupted and all(suites[name]["status"] == "passed" for name in selected)
     report = {
         "schema_version": 1, "selection": args.suite, "profile": profile, "passed": passed,

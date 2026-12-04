@@ -87,6 +87,12 @@
 - Quedaron aprobadas las convenciones SI, el marco fijo dextrógiro con Z arriba, el rumbo conocido y el requisito de EKF válido y reciente. El banco verificó la conversión de yaw con el dispatcher C original, el rechazo de datos fuera de sesión o de vigencia en el modelo y la prioridad del supervisor en presencia de una consigna. [Interfaces](docs/lite/INTERFACES.md) · [Seguridad](docs/lite/SAFETY.md)
 - Lite conserva 187 032 B de binario, 186 576 B de Flash, 76 856 B de RAM principal y 38 176 B de CCM. Se documentó la instrumentación futura de heap, pilas, colas, latencias y CPU. La fase se ejecutó en software con estados sintéticos y salidas simuladas. [Mediciones](docs/lite/OPTIMIZATION.md)
 
+## Contrato de modo 1 ejecutable en anfitrión
+
+- La biblioteca Python incorpora un buzón de consignas SI y conserva el flujo XYZ. El receptor C aísla validación, autorización, armado explícito y lectura de la consigna. La parada se enclava y la pérdida de enlace obliga a iniciar otra sesión. [Contrato](docs/lite/INTERFACES.md) · [Seguridad](docs/lite/SAFETY.md)
+- El banco enlaza el contrato con el decoder, el PID y el supervisor originales en una prueba con entradas sintéticas y salida en memoria. El contrato queda fuera del objetivo ARM. [Arquitectura](docs/lite/ARCHITECTURE.md)
+- Pasaron 619 comprobaciones en Lite y 749 en el perfil original, con las 43 regresiones C de seguridad en ambos. El binario y las reservas de memoria se mantuvieron en ambos perfiles. [Pruebas](docs/lite/TESTING.md) · [Recursos](docs/lite/OPTIMIZATION.md)
+
 ## Pendientes
 
 - Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), incluidos los plazos operativos y la validación futura de los demás decodificadores.

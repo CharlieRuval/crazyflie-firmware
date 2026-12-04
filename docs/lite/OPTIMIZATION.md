@@ -191,3 +191,16 @@ El heap es una reserva y su tamaño no indica consumo máximo. Antes de proponer
 | `original` | 310 880 | 310 424 | 102 804 | 55 640 | 8,131 s |
 
 El impacto de la ampliación del banco es de **0 B** en las cuatro métricas de los dos perfiles frente a la fase anterior. Se reconfirmó en el ELF Lite la presencia de PID, EKF, CRTP, recepción de posición, adquisición de sensores, supervisor y parada de motores. Sigue pendiente medir la carga de CPU en ejecución. [Resultados de las suites](TESTING.md)
+
+## Contrato de modo 1 en anfitrión
+
+El nuevo receptor C y el buzón Python se ejecutan en anfitrión. La inspección del ELF ARM comprueba que los símbolos `liteMode1*` quedan fuera del firmware, que conserva PID, EKF, supervisor y parada. El inventario de RAM continúa priorizando el heap de **30 000 B**, los buffers de sesgo de giroscopio (**6 188 B** y **3 116 B**) y el buffer del flasher de deck ESP (**4 026 B**). En CCM, las reservas destacadas siguen siendo la pila de temporizadores de FreeRTOS (**2 400 B**), `logOps` (**2 048 B**) y la pila de Kalman (**1 800 B**).
+
+Para decidir el dimensionamiento durante ejecución real, medir primero el mínimo de heap libre y el mayor uso de las pilas de estabilización, EKF, temporizadores y recepción bajo arranque, convergencia, ráfagas y recuperación de enlace. En esas ventanas registrar la ocupación y las pérdidas de la cola de medidas EKF y la carga de CPU y las latencias de recepción y estabilización, incluidas las interrupciones. Medir aparte la concurrencia y el uso de buffers de giroscopio, ESP y logging en las configuraciones que los retienen. Sin dichas medidas, se conservan las reservas existentes.
+
+| Perfil recompilado | Binario (B) | Flash (B) | RAM principal (B) | CCM (B) |
+|---|---:|---:|---:|---:|
+| `lite` | 187 032 | 186 576 | 76 856 | 38 176 |
+| `original` | 310 880 | 310 424 | 102 804 | 55 640 |
+
+El impacto medido respecto a la fase anterior es **0 B** en las cuatro métricas y en ambos perfiles. Estas cifras corresponden al firmware ARM con el contrato aún aislado. La huella futura de integrarlo y la carga de CPU durante ejecución siguen pendientes.

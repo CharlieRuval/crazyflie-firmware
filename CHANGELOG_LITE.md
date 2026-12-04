@@ -49,3 +49,8 @@
 - `lite` pasa a ser el perfil principal del banco de pruebas, con `original` disponible para la regresión completa.
 - Se prueban la codificación de referencias SI, la frescura y recuperación tras pérdida de validez y la prioridad de seguridad entre actualizaciones del PID.
 - Se registran las convenciones aprobadas, la traza sintética del PID y los recursos restantes en Lite.
+
+## Contrato de modo 1 en anfitrión
+
+- Añadidos el buzón Python de consignas SI y el validador C aislado de sesión, secuencia, frescura y autoridad simulada.
+- Ampliado el banco con regresiones de compatibilidad binaria, inhibición y recuperación sin rearmado automático. [Pruebas](docs/lite/TESTING.md)

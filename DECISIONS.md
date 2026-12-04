@@ -59,3 +59,7 @@ Se propone una API Python en m/s y rad/s con marco global fijo y yaw positivo de
 Las velocidades lineales se expresan en m/s y el yaw en rad/s sobre un marco global fijo y dextrógiro con +Z hacia arriba. La adaptación CRTP conserva las convenciones internas de Bitcraze y compensa el signo del formato heredado. El modo 1 requiere un rumbo inicial conocido y un EKF válido y reciente. El adaptador de esta fase solo se ejecuta en el banco.
 
 `lite` pasa a ser el perfil principal de pruebas específicas. `original` se conserva como referencia de regresión. Las tolerancias de alineación y deriva, las ventanas de validez y recuperación, la incertidumbre de reloj y el uso de compatibilidad heredada en operación siguen pendientes de validación y aprobación. [Contrato del modo 1](docs/lite/INTERFACES.md)
+
+## Interfaz de modo 1 ejecutable en anfitrión
+
+Se concretan la confirmación explícita del rumbo, el requisito de EKF válido y reciente, el orden por sesión y secuencia, la frescura desde captura y la recuperación sin rearmado automático. Para el banco se elige un buzón binario privado con reloj compartido y una máquina de estado C enlazada solo en anfitrión. Los 3° y 2° siguen siendo valores exploratorios. Quedan por validar el transporte real, el presupuesto de reloj y latencia, la convergencia del EKF y la medición de deriva. [Contrato](docs/lite/INTERFACES.md)

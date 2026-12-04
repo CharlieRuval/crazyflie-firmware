@@ -1,4 +1,4 @@
-"""Provider-independent position input for Crazyflie Lite.
+"""Provider-independent position input and a simulated mode 1 sender for Lite.
 
 A caller supplies the transport. Importing this module neither creates a
 connection nor loads a radio driver.
@@ -65,3 +65,64 @@ class CrazyflieLite:
             payload = struct.pack("<BHfff", POSITION_VERSION, age_ms, *coords)
         self._transport.send_packet(LOCALIZATION_PORT, channel, payload)
         self._last_capture_ns = captured_ns
+
+
+# Private framing for the software bench. These bytes have no CRTP port.
+_MODE1_FRAME = struct.Struct("<BIIQffff")
+_FLOAT32_MAX = float.fromhex("0x1.fffffep127")
+
+
+@dataclass(frozen=True)
+class WorldVelocity:
+    """World-frame metres per second and right-handed yaw radians per second."""
+
+    vx: float
+    vy: float
+    vz: float
+    yaw_rate: float
+
+
+class SimulatedMode1:
+    """Encode mode 1 into an in-memory mailbox with one shared clock.
+
+    Session allocation, alignment, arm and safety inputs belong to the receiver
+    bench. This sender has no injected transport and cannot open a radio link.
+    """
+
+    def __init__(self, *, session, clock_ms, max_age_ms, speed_limit, yaw_rate_limit):
+        if type(session) is not int or not 0 < session <= 0xFFFFFFFF:
+            raise ValueError("Identificador de sesión inválido")
+        if type(max_age_ms) is not int or max_age_ms <= 0:
+            raise ValueError("Presupuesto de edad inválido")
+        limits = (speed_limit, yaw_rate_limit)
+        if not all(type(value) in (int, float) and 0 < value <= _FLOAT32_MAX for value in limits):
+            raise ValueError("Límites de velocidad inválidos")
+        self._session = session
+        self._clock_ms = clock_ms
+        self._max_age_ms = max_age_ms
+        self._limits = limits
+        self._sequence = 0
+        self._last_capture = -1
+        self._packets = []
+
+    def publish_velocity(self, velocity: WorldVelocity, *, captured_ms: int) -> None:
+        now = self._clock_ms()
+        if (type(captured_ms) is not int or not self._last_capture < captured_ms <= 0xFFFFFFFFFFFFFFFF
+                or not 0 <= now - captured_ms < self._max_age_ms):
+            raise ValueError("Captura inválida, repetida, futura u obsoleta")
+        values = (velocity.vx, velocity.vy, velocity.vz, velocity.yaw_rate)
+        speed, yaw_rate = self._limits
+        for value, limit in zip(values, (speed, speed, speed, yaw_rate)):
+            if type(value) not in (int, float) or not -limit <= value <= limit:
+                raise ValueError("Referencia de velocidad inválida")
+        if self._sequence > 0xFFFFFFFF:
+            raise ValueError("La secuencia se agotó. Es necesaria una sesión nueva")
+        self._packets.append(_MODE1_FRAME.pack(1, self._session, self._sequence, captured_ms, *values))
+        self._sequence += 1
+        self._last_capture = captured_ms
+
+    def drain(self) -> tuple[bytes, ...]:
+        """Remove and return queued messages for delivery by the test harness."""
+        packets = tuple(self._packets)
+        self._packets.clear()
+        return packets

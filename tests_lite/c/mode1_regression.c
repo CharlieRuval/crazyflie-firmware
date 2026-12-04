@@ -1,6 +1,8 @@
 /* The controller output remains in memory. This test never links a motor driver. */
 #include <stdio.h>
 #include "autoconf.h"
+#include "mode1.h"
+#include "mode1_frame_fixture.h"
 #include "controller_pid.c"
 #include "controller.h"
 #include "crtp_supervisor.h"
@@ -62,6 +64,42 @@ static void testWireCompatibility(void)
         first.velocity.z == second.velocity.z && !first.velocity_body && !second.velocity_body);
 }
 
+static void testIsolatedContractWithPid(void)
+{
+  LiteMode1 contract;
+  LiteMode1Input input = {
+    .now_ms = 100, .ekf_sample_ms = 100, .ekf_generation = 1,
+    .connected = true, .ekf_valid = true,
+  };
+  resetSupervisorFixture(supervisorStateFlying, true);
+  input.supervisor_ok = supervisorAreMotorsAllowedToRun();
+
+  LiteWorldVelocity reference;
+  bool accepted = liteMode1Init(&contract, (LiteMode1Policy){100, 50, 2, 4}) &&
+      liteMode1Begin(&contract, 7) && liteMode1Align(&contract, input, 0) &&
+      liteMode1Receive(&contract, input, mode1FrameFixture, sizeof(mode1FrameFixture)) &&
+      liteMode1Arm(&contract, input) && liteMode1Read(&contract, input, &reference);
+  const state_t estimate = {0};
+  setpoint_t setpoint = {0};
+  if (accepted) {
+    decodeWorldVelocity(&setpoint, reference.vx, reference.vy, reference.vz,
+                        degrees(reference.yaw_rate), false);
+  }
+  const control_t output = evaluate(&estimate, &setpoint, 0);
+  check("contract_reference_reaches_original_pid_in_memory",
+        accepted && output.thrust > 0 && attitudeDesired.pitch < 0 &&
+        closeTo(attitudeDesired.yaw, 0.18f, 0.001f));
+
+  emergency = true;
+  input.supervisor_ok = supervisorAreMotorsAllowedToRun();
+  const bool allowed = liteMode1Read(&contract, input, &reference);
+  const setpoint_t neutral = {0};
+  const control_t stopped = evaluate(&estimate, allowed ? &setpoint : &neutral, 0);
+  check("original_supervisor_revokes_contract_before_pid",
+        !allowed && stopped.thrust == 0 && stopped.roll == 0 && stopped.pitch == 0 && stopped.yaw == 0);
+  emergency = false;
+}
+
 static void testSyntheticTrace(void)
 {
   state_t state = {0};
@@ -114,6 +152,7 @@ static void testSyntheticTrace(void)
 int main(void)
 {
   testWireCompatibility();
+  testIsolatedContractWithPid();
   testSyntheticTrace();
 
   setpoint_t sp;

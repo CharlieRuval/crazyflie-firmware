@@ -151,3 +151,16 @@ La traza C dura un segundo. Se prescribe una rampa de velocidad estimada X de 0 
 | `original` | 29 | 7 | 572 | 23 | 43 | 20 | 17 | **711** |
 
 Ambos comandos devolvieron 0. Se compararon los registros de Unity por archivo. Lite omite los 131 casos oficiales de los nueve archivos de Loco y Lighthouse detallados arriba y suma un caso C propio que comprueba el rechazo de controladores alternativos cuando solo se compila PID. El saldo es de 130 comprobaciones. El informe JSON conserva el estado `not_run` de la suite física en ambos perfiles.
+
+## Contrato C aislado y cliente Python del modo 1
+
+`python_mode1` cubre el buzón y codificador Python, el vector binario compartido con C, la validez de sesión y parámetros, y el rechazo de capturas y valores inválidos. `c_mode1_contract` construye un ejecutable de anfitrión con el propio validador C. Comprueba longitud, versión, valores, sesión, secuencia, reloj, límites exactos de edad, recuperación con armado explícito y prioridad del supervisor y de la parada. Su único resultado de control es una estructura de velocidad en memoria. Los casos de borde usan 100 ms para la consigna y 50 ms para la muestra del EKF como valores sintéticos. `c_mode1` y `c_safety` conservan la cobertura sobre los componentes originales.
+
+Se usan los mismos comandos de los perfiles Lite y completo de la sección anterior. Con `--suite simulated` se ejecutan las suites Python y el informe marca las suites C como `not_run`. Los 131 casos oficiales de Loco y Lighthouse se conservan en el perfil completo. Las pruebas físicas siguen excluidas en ambos perfiles.
+
+Dos casos adicionales en `c_mode1` recorren la referencia desde el contrato C hasta el PID original con una estimación sintética. Verifican empuje interno positivo y los signos esperados de cabeceo y yaw. Al activar la parada en el supervisor original, la lectura del contrato se inhibe y el PID recibe una consigna nula. El banco integrado no enlaza el driver de motores. El aviso de GCC sobre `quatdecompress` en el decoder original ya aparecía en la fase anterior y se conserva registrado.
+
+| Perfil | Comprobaciones conservadas | Cliente modo 1 | Contrato C aislado | C integrado adicional | Total |
+|---|---:|---:|---:|---:|---:|
+| `lite` | 581 | 4 | 32 | 2 | **619** |
+| `original` | 711 | 4 | 32 | 2 | **749** |
