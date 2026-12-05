@@ -123,6 +123,10 @@
 - Lite usa los handles de creación del estabilizador y Kalman. Si una tarea no está disponible, se devuelve un centinela sin entrar a la consulta FreeRTOS. El candidato limpio conserva la inhibición de motores y armado. [Punto de control](docs/lite/TESTING.md)
 - La imagen instalada sigue siendo la de la primera prueba. La adquisición física de heap, pilas y CPU queda pendiente de autorización expresa de la nueva imagen. [Recursos](docs/lite/OPTIMIZATION.md)
 
+## Verificación física detenida antes de programar
+
+- El candidato `c05441f9` y la imagen oficial superaron la comprobación de hash. El UID leído en bootloader difirió del anterior, por lo que la operación terminó sin escribir ni ejecutar diagnósticos. El equipo quedó sin batería, con motores aislados y Crazyradio desconectado. Se conservaron los registros locales. [Resultados](docs/lite/TESTING.md)
+
 ## Pendientes
 
 - Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), incluidos los plazos operativos y la validación futura de los demás decodificadores.

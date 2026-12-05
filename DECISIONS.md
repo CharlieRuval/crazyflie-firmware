@@ -89,3 +89,7 @@ La ventana de recursos se interrumpió al activar `liteRes`. El análisis confir
 ## Identificadores de la sonda liteRes
 
 Se conservan los handles de creación del estabilizador y Kalman durante todo el arranque. Esta opción evita nombres ambiguos, no requiere tareas auxiliares y mantiene un único lugar de publicación por tarea. La ausencia de handle se informa mediante un centinela. La frecuencia de 1 Hz sigue siendo un parámetro de diagnóstico y su coste se medirá cuando se autorice la prueba física.
+
+## Discrepancia de identidad en bootloader
+
+El cotejo exacto con el UID del ensayo anterior bloqueó la escritura del candidato corregido. La coincidencia de protocolo y geometría no basta para continuar. Queda pendiente confirmar inequívocamente la identidad del STM32 antes de retomar el procedimiento, sin sustituir el UID esperado por el observado sin aclarar la discrepancia. [Punto de control](docs/lite/TESTING.md)

@@ -285,3 +285,11 @@ Para repetir el ensayo una vez autorizado, seguir el procedimiento de bootloader
 | `original` | 759 | 43 | — |
 
 Los JSON locales se guardaron como `.cache/crazyflie-lite/lite-res-fix-<perfil>.json`. Por el antecedente de errores internos de GCC, `original` se ejecutó con afinidad a un núcleo. Se conservan los registros históricos. El hardware quedó fuera de todas las ejecuciones.
+
+## Verificación física del candidato corregido, 5 de diciembre de 2026
+
+Se verificó el SHA-256 autorizado del candidato `c05441f9` y la disponibilidad de la imagen oficial de recuperación. El usuario confirmó las cuatro hélices retiradas, los cuatro motores aislados y un único Crazyflie en bootloader. Ubuntu abrió el Crazyradio con la ACL temporal. El bootloader informó protocolo `0x10`, STM32 de 1 024 páginas de 1 024 B y página inicial 16. **El UID leído difirió en tres bytes del registrado en el ensayo anterior.** La comprobación de identidad abortó antes de invocar la escritura. La geometría coincidió, pero no identifica por sí sola el dispositivo. La causa de la diferencia no se determinó.
+
+No se ejecutaron escritura, lectura de vuelta ni ventanas de diagnóstico. Los UID completos se conservan en el JSON local `.cache/crazyflie-lite/lite-bench-corrected-preflash-2026-12-05.json` y se mantiene el registro de la comprobación en `.cache/crazyflie-lite/lite-bench-corrected-flash-2026-12-05.log`. Se confirmó apagado, desconexión de la batería y retirada del Crazyradio. Desapareció el nodo USB con la ACL temporal.
+
+El cliente de diagnóstico prepara las ventanas de 5 y 15 s y admite `--extended` para añadir 60 s de recursos a 1 Hz solo si las anteriores pasan. Comprueba los intervalos entre tramas, la relación entre reloj e inactividad, el borrado del bloque y vuelve a consultar supervisor y autoprueba. Los valores brutos se conservan en JSON. En el resumen de pilas, `UINT32_MAX` se representa como `null`. La prueba de software cubre el centinela, el cruce del contador de log de 24 bits y el rechazo de un salto de muestra. Estas verificaciones de anfitrión no validan la adquisición física del candidato.

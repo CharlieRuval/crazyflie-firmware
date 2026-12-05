@@ -142,3 +142,7 @@ La verificación de lectura posterior al flasheo confirmó el hash autorizado y 
 La sonda lee handles de tareas estáticas con vida útil de todo el arranque. Un handle todavía ausente informa un valor centinela sin entrar a la API de pilas. Las etiquetas truncadas y los datos del paquete no seleccionan tareas. La auditoría ARM verifica que la búsqueda por nombre queda fuera de las imágenes instrumentadas. Las aserciones siguen habilitadas. El ELF del candidato conserva el backend sin periféricos, el rechazo de armado y la evaluación del watchdog y parada del supervisor.
 
 La imagen instalada es la de la primera prueba y sigue apagada. La nueva imagen, aunque comprobada en software, requiere autorización y repetición de las confirmaciones de aislamiento, energía, objetivo y bootloader frío. [Punto de control](TESTING.md)
+
+## Intento de validación del candidato corregido
+
+La comprobación de UID del STM32 bloqueó el flasheo antes de escribir. Se mantuvo la comparación exacta con el UID anterior. El usuario confirmó el apagado y el aislamiento de los motores. El cargador cerró el enlace, el Crazyradio se desconectó y su ACL temporal desapareció. No se repitió la identificación tras la anomalía ni se restauró firmware. [Registro del punto de control](TESTING.md)

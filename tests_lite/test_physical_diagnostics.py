@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
+from tools.diagnostics.lite_bench_read import summarize_resources
 from tools.diagnostics.physical import Diagnostics, RESOURCES
 
 
@@ -95,3 +96,24 @@ class DiagnosticProtocolTest(unittest.TestCase):
             unittest.mock.call(5, 1, bytes([3, 42, 100]), b"\x03*"),
             unittest.mock.call(5, 1, b"\x02*", b"\x02*"),
         ])
+
+
+    def test_bench_resources_normalize_sentinel_and_preserve_wire_value(self):
+        def sample(tick, runtime, idle):
+            return {"firmware_tick_ms": tick, "values": {
+                "liteRes.clockUs": runtime, "liteRes.idleUs": idle,
+                "liteRes.stabStack": 0xFFFFFFFF, "liteRes.ekfStack": 320,
+            }}
+
+        stream = {"samples": [sample(0xFFFF00, 50, 30), sample(744, 1000050, 900030)]}
+        summarize_resources(stream)
+        self.assertEqual(stream["tick_intervals_ms"], [1000])
+        self.assertEqual(stream["stack_margins_bytes"], {
+            "liteRes.stabStack": [None, None], "liteRes.ekfStack": [320, 320],
+        })
+        self.assertAlmostEqual(stream["estimated_non_idle_pct"], 10)
+        self.assertEqual(stream["samples"][0]["values"]["liteRes.stabStack"], 0xFFFFFFFF)
+
+        stream["samples"][1]["firmware_tick_ms"] += 1000
+        with self.assertRaisesRegex(RuntimeError, "Salto de reloj"):
+            summarize_resources(stream)

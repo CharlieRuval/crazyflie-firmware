@@ -258,3 +258,7 @@ Los seis valores se consultan desde el trabajador de log existente. El scheduler
 | `lite-resources` | 189 348 → 189 124 | 188 892 → 188 668 | 76 872 → 76 880 | 38 176 |
 
 En ambos perfiles instrumentados se miden **224 B menos de binario y Flash** y **8 B más de RAM principal** para los dos handles. El ELF del banco conserva 30 000 B de heap, 1 800 B en cada pila de estabilizador y Kalman, 1 200 B en la pila de passthrough y 512 B en cada una de sus colas. El coste temporal y los márgenes dinámicos no se han medido con la imagen corregida.
+
+## Estado de las mediciones del candidato corregido
+
+La discrepancia de UID impidió programar la imagen `c05441f9`. Por ello no hay nuevos datos físicos de heap actual o mínimo, márgenes de pila, CPU, ocupación de colas o buffers, tareas o frecuencias de ejecución. Las reservas verificadas del candidato siguen siendo 30 000 B de heap y 1 800 B por pila de estabilizador y Kalman. Una vez validada la adquisición física, las oportunidades de análisis siguen siendo el margen mínimo por tarea, el coste del recorrido de pilas y la ocupación de las colas en escenarios representativos. Queda pendiente cualquier ajuste de tamaño. [Ensayo detenido](TESTING.md)

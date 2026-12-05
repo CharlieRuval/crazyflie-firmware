@@ -84,3 +84,8 @@
 
 - Sustituida la búsqueda por nombre por los handles de las tareas estáticas. Añadidas regresiones de callbacks y del ciclo del bloque de log.
 - Preparada y auditada una nueva imagen de banco. El ensayo físico queda pendiente de un nuevo punto de autorización.
+
+## Validación física bloqueada por identificación
+
+- El cotejo del UID STM32 impidió escribir el candidato corregido. Se conservaron los registros y se cerró el banco físico.
+- Preparadas la ventana opcional de 60 s y la interpretación del centinela de pila en el cliente de lectura.

@@ -24,10 +24,42 @@ def verify_state(diagnostic):
     return flags
 
 
-def capture(diagnostic, available, report, duration):
-    for key, names, period in (
-        ("telemetry", SIGNALS, 100), ("resources", RESOURCES, 1000), ("timing", EXTRA, 100),
-    ):
+STACK_METRICS = ("liteRes.stabStack", "liteRes.ekfStack")
+UINT32_MAX = (1 << 32) - 1
+TICK_MASK = (1 << 24) - 1
+
+
+def stack_margin(value):
+    return None if value == UINT32_MAX else value
+
+
+def summarize_resources(stream):
+    samples = stream["samples"]
+    require(len(samples) >= 2, "Muestras insuficientes para cotejar continuidad")
+    tick_intervals = [
+        (second["firmware_tick_ms"] - first["firmware_tick_ms"]) & TICK_MASK
+        for first, second in zip(samples, samples[1:])
+    ]
+    require(all(500 <= interval <= 1500 for interval in tick_intervals),
+            "Salto de reloj o pérdida de una muestra de recursos")
+    first = samples[0]["values"]
+    last = samples[-1]["values"]
+    elapsed = (last["liteRes.clockUs"] - first["liteRes.clockUs"]) & UINT32_MAX
+    idle = (last["liteRes.idleUs"] - first["liteRes.idleUs"]) & UINT32_MAX
+    require(0 < elapsed and idle <= elapsed, "Contadores de tiempo incompatibles")
+    stream["estimated_non_idle_pct"] = 100 * (1 - idle / elapsed)
+    stream["tick_intervals_ms"] = tick_intervals
+    stream["stack_margins_bytes"] = {
+        name: [stack_margin(sample["values"][name]) for sample in samples]
+        for name in STACK_METRICS
+    }
+
+
+def capture(diagnostic, available, report, duration, *, resources_only=False):
+    streams = [("resources", RESOURCES, 1000)]
+    if not resources_only:
+        streams = [("telemetry", SIGNALS, 100), *streams, ("timing", EXTRA, 100)]
+    for key, names, period in streams:
         stream = report[key] = {}
         diagnostic.telemetry(stream, available, names, duration=duration, period_ms=period)
         require(stream.get("status") == "passed" and stream.get("log_block_deleted"),
@@ -36,13 +68,9 @@ def capture(diagnostic, available, report, duration):
             observations = [sample["values"].get("liteDiag.observation") for sample in stream["samples"]]
             require(all(value is not None and value & 7 == 3 for value in observations),
                     "Diagnóstico Lite sin predicción, fuera de límites o con permiso de motores")
+        if key == "resources":
+            summarize_resources(stream)
         report["supervisor_after_" + key] = verify_state(diagnostic)
-    resources = report["resources"]
-    first = resources["samples"][0]["values"]
-    last = resources["samples"][-1]["values"]
-    elapsed = (last["liteRes.clockUs"] - first["liteRes.clockUs"]) & 0xFFFFFFFF
-    idle = (last["liteRes.idleUs"] - first["liteRes.idleUs"]) & 0xFFFFFFFF
-    resources["estimated_non_idle_pct"] = 100 * (1 - idle / elapsed) if 0 < elapsed and idle <= elapsed else None
 
 
 def main():
@@ -50,6 +78,7 @@ def main():
     parser.add_argument("--radio-uri", required=True)
     parser.add_argument("--json", type=Path, required=True)
     parser.add_argument("--confirm-isolated", action="store_true", required=True)
+    parser.add_argument("--extended", action="store_true", help="añade 60 s de recursos tras pasar las ventanas cortas")
     args = parser.parse_args()
     if not re.fullmatch(r"radio://[0-9]+/(?:[0-9]{1,2}|1[01][0-9]|12[0-5])/(?:250K|1M|2M)/[0-9A-Fa-f]{10}", args.radio_uri):
         parser.error("Se requiere una URI de radio completa")
@@ -85,12 +114,15 @@ def main():
                     break
         report["missing_signals"] = sorted(wanted - available.keys())
         require(set(SIGNALS + RESOURCES) <= available.keys(), "Faltan señales de Lite Bench")
-        for duration in (5, 15):
+        durations = (5, 15, 60) if args.extended else (5, 15)
+        for duration in durations:
             window = {"duration_s": duration}
             report["windows"].append(window)
             window["echo"] = diagnostic.measure_echo()
             require(window["echo"]["received"] == window["echo"]["sent"], "Pérdida observada de eco")
-            capture(diagnostic, available, window, duration)
+            capture(diagnostic, available, window, duration, resources_only=duration == 60)
+            require(diagnostic.read_byte_parameter("system.selftestPassed", 0) == 1,
+                    "Autopruebas sin confirmar al cerrar la ventana")
             require(not report["link_errors"], "Error de enlace")
         report["status"] = "passed"
     except Exception as error:
