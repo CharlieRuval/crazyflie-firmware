@@ -65,6 +65,9 @@
 #include "FreeRTOS.h"
 #include "queue.h"
 #include "task.h"
+#ifdef CONFIG_LITE_RESOURCE_TELEMETRY
+#include "lite_resources.h"
+#endif
 #include "semphr.h"
 #include "sensors.h"
 #include "static_mem.h"
@@ -192,6 +195,15 @@ static const bool useBaroUpdate = false;
 static void kalmanTask(void* parameters);
 static void updateQueuedMeasurements(const uint32_t nowMs, const bool quadIsFlying);
 
+#ifdef CONFIG_LITE_RESOURCE_TELEMETRY
+static TaskHandle_t kalmanTaskHandle;
+
+TaskHandle_t estimatorKalmanGetTaskHandle(void)
+{
+  return kalmanTaskHandle;
+}
+#endif
+
 STATIC_MEM_TASK_ALLOC_STACK_NO_DMA_CCM_SAFE(kalmanTask, KALMAN_TASK_STACKSIZE);
 
 // --------------------------------------------------
@@ -208,6 +220,9 @@ void estimatorKalmanTaskInit() {
 
   dataMutex = xSemaphoreCreateMutexStatic(&dataMutexBuffer);
 
+#ifdef CONFIG_LITE_RESOURCE_TELEMETRY
+  kalmanTaskHandle =
+#endif
   STATIC_MEM_TASK_CREATE(kalmanTask, kalmanTask, KALMAN_TASK_NAME, NULL, KALMAN_TASK_PRI);
 
   isInit = true;

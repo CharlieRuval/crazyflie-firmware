@@ -29,6 +29,9 @@
 
 #include "FreeRTOS.h"
 #include "task.h"
+#ifdef CONFIG_LITE_RESOURCE_TELEMETRY
+#include "lite_resources.h"
+#endif
 
 #include "system.h"
 #include "log.h"
@@ -132,6 +135,15 @@ static struct {
   int16_t az;
 } setpointCompressed;
 
+#ifdef CONFIG_LITE_RESOURCE_TELEMETRY
+static TaskHandle_t stabilizerTaskHandle;
+
+TaskHandle_t stabilizerGetTaskHandle(void)
+{
+  return stabilizerTaskHandle;
+}
+#endif
+
 STATIC_MEM_TASK_ALLOC(stabilizerTask, STABILIZER_TASK_STACKSIZE);
 STATIC_MEM_TASK_ALLOC(rateSupervisorTask, RATE_SUPERVISOR_TASK_STACKSIZE);
 
@@ -200,6 +212,9 @@ void stabilizerInit(StateEstimatorType estimator)
   estimatorType = stateEstimatorGetType();
   controllerType = controllerGetType();
 
+#ifdef CONFIG_LITE_RESOURCE_TELEMETRY
+  stabilizerTaskHandle =
+#endif
   STATIC_MEM_TASK_CREATE(stabilizerTask, stabilizerTask, STABILIZER_TASK_NAME, NULL, STABILIZER_TASK_PRI);
 
   isInit = true;

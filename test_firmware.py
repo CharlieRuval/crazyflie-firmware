@@ -125,6 +125,10 @@ def arm_mode1_suite(directory, build, timeout, profile):
         passed = not (contract | diagnostics) & (symbols.keys() | mapped)
     resources_linked = "__logs_liteRes" in symbols
     passed = passed and original <= symbols.keys() and resources_linked == (profile in ("lite-resources", "lite-bench"))
+    if resources_linked:
+        handles = {"stabilizerGetTaskHandle", "estimatorKalmanGetTaskHandle"}
+        passed = passed and handles <= mapped and handles <= symbols.keys()
+        passed = passed and "xTaskGetHandle" not in symbols
     if profile == "lite-bench":
         config = set((build / ".config").read_text().splitlines())
         forbidden = {
@@ -210,6 +214,8 @@ def official_suites(directory, timeout, include_host=False, profile='original'):
         host_suites = ("safety", "localization", "mode1", "mode1_contract")
         if profile == "lite-bench":
             host_suites += ("bench",)
+        if profile in ("lite-resources", "lite-bench"):
+            host_suites += ("resources",)
         for host_suite in host_suites:
             key = f"c_{host_suite}"
             if config and (config / "autoconf.h").is_file() and build_ok:
@@ -253,7 +259,7 @@ def main():
     suites = {
         name: result("not_run", reason="Suite no seleccionada") for name in (
             "simulated", "python_position", "python_mode1", "physical_protocol", "build_cf2", "arm_mode1", "official_c", "official_python",
-            "official_runner", "c_safety", "c_localization", "c_mode1", "c_mode1_contract", "c_bench",
+            "official_runner", "c_safety", "c_localization", "c_mode1", "c_mode1_contract", "c_bench", "c_resources",
         )
     }
     suites["hardware"] = result("not_run", reason="Diagnóstico físico sin seleccionar")
@@ -296,6 +302,8 @@ def main():
     selected = (*required["simulated"], *required["official"], "c_safety", "c_localization", "c_mode1", "c_mode1_contract") if args.suite == "all" else required[args.suite]
     if args.suite == "all" and profile == "lite-bench":
         selected += ("c_bench",)
+    if args.suite == "all" and profile in ("lite-resources", "lite-bench"):
+        selected += ("c_resources",)
     passed = not interrupted and all(suites[name]["status"] == "passed" for name in selected)
     report = {
         "schema_version": 1, "selection": args.suite, "profile": profile, "passed": passed,

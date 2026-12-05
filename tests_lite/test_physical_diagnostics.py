@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from tools.diagnostics.physical import Diagnostics
+from tools.diagnostics.physical import Diagnostics, RESOURCES
 
 
 class DiagnosticProtocolTest(unittest.TestCase):
@@ -74,3 +74,24 @@ class DiagnosticProtocolTest(unittest.TestCase):
             self.diagnostic.telemetry(report, {"pm.vbat": (123, 7)}, ("pm.vbat",))
         self.assertEqual(report["status"], "failed")
         self.assertEqual(request.call_count, 1)
+
+
+    def test_resources_block_delivers_sentinel_and_is_deleted(self):
+        report = {}
+        values = (20000, 19000, 0xFFFFFFFF, 348, 900, 1200)
+        data = bytes([42, 16, 0, 0]) + struct.pack("<6I", *values)
+        self.link.receive_packet.return_value = SimpleNamespace(port=5, channel=2, data=data)
+        table = {name: (8 + index, 3) for index, name in enumerate(RESOURCES)}
+        with patch("tools.diagnostics.physical.secrets.randbelow", return_value=42), \
+                patch("tools.diagnostics.physical.time.monotonic", side_effect=[0, 0.1, 0.2, 1.1]), \
+                patch.object(self.diagnostic, "request", side_effect=[
+                    b"\x06*\0", b"\x03*\0", b"\x02*\0",
+                ]) as request:
+            self.diagnostic.telemetry(report, table, RESOURCES, duration=1, period_ms=1000)
+        self.assertEqual(report["status"], "passed")
+        self.assertEqual(report["samples"][0]["values"], dict(zip(RESOURCES, values)))
+        self.assertTrue(report["log_block_deleted"])
+        self.assertEqual(request.call_args_list[-2:], [
+            unittest.mock.call(5, 1, bytes([3, 42, 100]), b"\x03*"),
+            unittest.mock.call(5, 1, b"\x02*", b"\x02*"),
+        ])

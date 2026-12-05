@@ -62,6 +62,11 @@ bench)
         src/drivers/src/motors_bench.c tests_lite/c/bench_regression.c -o "$output/bench_regression"
     "$output/bench_regression"
     ;;
+resources)
+    gcc "${flags[@]}" -UUNIT_TEST_MODE -include autoconf.h \
+        tests_lite/c/lite_resources_regression.c -o "$output/resources_regression"
+    "$output/resources_regression"
+    ;;
 *)
     echo "Suite C desconocida: $3" >&2
     exit 2
