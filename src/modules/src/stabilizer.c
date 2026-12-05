@@ -338,9 +338,12 @@ static void stabilizerTask(void* param)
     // update sensorData struct (for logging variables)
     sensorsAcquire(&sensorData);
 
+#ifndef CONFIG_LITE_BENCH
     if (healthShallWeRunTest() && !supervisorIsEmergencyStopActive()) {
       healthRunTests(&sensorData);
-    } else {
+    } else
+#endif
+    {
       updateStateEstimatorAndControllerTypes();
 
       stateEstimator(&state, stabilizerStep);

@@ -148,7 +148,11 @@ bool supervisorIsTumbled() {
 }
 
 bool supervisorCanArm() {
+#ifdef CONFIG_LITE_BENCH
+  return false;
+#else
   return supervisorStatePreFlChecksPassed == supervisorMem.state;
+#endif
 }
 
 bool supervisorIsArmed() {
@@ -263,6 +267,12 @@ bool supervisorRequestArming(const bool doArm) {
   if (doArm && supervisorIsEmergencyStopActive()) {
     return false;
   }
+
+#ifdef CONFIG_LITE_BENCH
+  if (doArm) {
+    return false;
+  }
+#endif
 
   if (doArm == supervisorMem.isArmingActivated) {
     return true;
@@ -643,6 +653,11 @@ void supervisorOverrideSetpoint(setpoint_t* setpoint) {
 }
 
 bool supervisorAreMotorsAllowedToRun() {
+#ifdef CONFIG_LITE_BENCH
+  // Keep the original stop/watchdog evaluation and its latching side effects.
+  supervisorIsEmergencyStopActive();
+  return false;
+#else
   SupervisorMem_t* this = &supervisorMem;
   return !supervisorIsEmergencyStopActive() &&
          ((this->state == supervisorStateArming) ||
@@ -650,6 +665,7 @@ bool supervisorAreMotorsAllowedToRun() {
           (this->state == supervisorStateFlying) ||
           (this->state == supervisorStateWarningLevelOut) ||
           (this->state == supervisorStateLanded));
+#endif
 }
 
 void infoDump(const SupervisorMem_t* this) {

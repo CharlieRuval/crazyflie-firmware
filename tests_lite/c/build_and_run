@@ -57,6 +57,11 @@ mode1_contract)
         src/modules/src/lite_mode1.c src/modules/src/lite_mode1_selftest.c tests_lite/c/mode1_contract.c -lm -o "$output/mode1_contract"
     "$output/mode1_contract"
     ;;
+bench)
+    gcc "${flags[@]}" -Wall -Wextra -Werror \
+        src/drivers/src/motors_bench.c tests_lite/c/bench_regression.c -o "$output/bench_regression"
+    "$output/bench_regression"
+    ;;
 *)
     echo "Suite C desconocida: $3" >&2
     exit 2

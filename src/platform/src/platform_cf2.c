@@ -33,6 +33,12 @@
 #include "nvic.h"
 #include "debug.h"
 
+#ifdef CONFIG_LITE_BENCH
+#define CF2_MOTOR_MAP NULL
+#else
+#define CF2_MOTOR_MAP motorMapDefaultBrushed
+#endif
+
 static platformConfig_t configs[] = {
 #ifdef CONFIG_SENSORS_MPU9250_LPS25H
   {
@@ -40,7 +46,7 @@ static platformConfig_t configs[] = {
     .deviceTypeName = "Crazyflie 2.0",
     .sensorImplementation = SensorImplementation_mpu9250_lps25h,
     .physicalLayoutAntennasAreClose = true,
-    .motorMap = motorMapDefaultBrushed,
+    .motorMap = CF2_MOTOR_MAP,
   },
 #endif
 #ifdef CONFIG_SENSORS_BMI088_BMP3XX
@@ -49,7 +55,7 @@ static platformConfig_t configs[] = {
     .deviceTypeName = "Crazyflie 2.1",
     .sensorImplementation = SensorImplementation_bmi088_bmp3xx,
     .physicalLayoutAntennasAreClose = true,
-    .motorMap = motorMapDefaultBrushed,
+    .motorMap = CF2_MOTOR_MAP,
   },
 #endif
 };

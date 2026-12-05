@@ -54,6 +54,7 @@ STATIC_MEM_QUEUE_ALLOC(ptRxQueue, 512, sizeof(uint8_t));
 static xQueueHandle  ptTxQueue;
 STATIC_MEM_QUEUE_ALLOC(ptTxQueue, 512, sizeof(uint8_t));
 
+#ifndef CONFIG_LITE_BENCH
 // Helper
 /*
  * Performs a "handshake" that BLHeli Configurator uses during the connection.
@@ -61,6 +62,8 @@ STATIC_MEM_QUEUE_ALLOC(ptTxQueue, 512, sizeof(uint8_t));
  * This method blocks until the handshake is complete.
  */
 static void blHeliConfigHandshake();
+
+#endif
 
 void passthroughTask(void *param);
 
@@ -79,15 +82,19 @@ void passthroughInit()
 
 void passthroughEnableFromISR()
 {
+#ifndef CONFIG_LITE_BENCH
   BaseType_t xHigherPriorityTaskWoken;
   vTaskNotifyGiveFromISR(passthroughTaskHandle, &xHigherPriorityTaskWoken);
+#endif
 }
 
 void passthroughVcpRxSendFromISR(uint8_t Ch)
 {
+#ifndef CONFIG_LITE_BENCH
   BaseType_t xHigherPriorityTaskWoken;
 
   ASSERT(xQueueSendFromISR(ptRxQueue, &Ch, &xHigherPriorityTaskWoken) == pdTRUE);
+#endif
 }
 
 void passthroughVcpRxSendBlock(uint8_t Ch)
@@ -132,6 +139,7 @@ void passthroughTask(void *param)
     // Wait for interface to be activated, typically when ACM or COM port control message is sent
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 
+#ifndef CONFIG_LITE_BENCH
     // Before we start the 4way process, we must perform a "handshake" with the blheli configurator.
     blHeliConfigHandshake();
 
@@ -157,9 +165,11 @@ void passthroughTask(void *param)
 
     // Clear any notifications that was queued during 4way process.
     ulTaskNotifyValueClear(NULL, 0xFFFFFFFF);
+#endif
   }
 }
 
+#ifndef CONFIG_LITE_BENCH
 static uint8_t readByteBlocking()
 {
     uint8_t byte;
@@ -196,3 +206,5 @@ static void blHeliConfigHandshake()
 
   mspResetSet4WayIf();
 }
+
+#endif

@@ -67,6 +67,12 @@ static void command(uint8_t kind, uint8_t size, uint8_t argument)
   crtpSupervisorCB(&packet);
 }
 
+#ifdef CONFIG_LITE_BENCH
+static const bool bench = true;
+#else
+static const bool bench = false;
+#endif
+
 static void testArming(void)
 {
   resetSupervisorFixture(supervisorStatePreFlChecksNotPassed, false);
@@ -81,11 +87,13 @@ static void testArming(void)
 
   resetSupervisorFixture(supervisorStatePreFlChecksPassed, false);
   command(CMD_ARM_SYSTEM, 2, 2);
-  check("legacy_nonzero_arm_argument_is_accepted", supervisorIsArmed());
+  check(bench ? "bench_rejects_legacy_nonzero_arm_argument" : "legacy_nonzero_arm_argument_is_accepted",
+        supervisorIsArmed() == !bench);
 
   resetSupervisorFixture(supervisorStatePreFlChecksPassed, false);
   command(CMD_ARM_SYSTEM, 2, 1);
-  check("valid_arm_accepted_after_preflight", supervisorIsArmed());
+  check(bench ? "bench_rejects_valid_arm_after_preflight" : "valid_arm_accepted_after_preflight",
+        supervisorIsArmed() == !bench);
   command(CMD_ARM_SYSTEM, 2, 0);
   check("valid_disarm_clears_armed_flag", !supervisorIsArmed());
 }
@@ -109,7 +117,8 @@ static void testCommanderWatchdog(void)
 
   tick = 100 + M2T(2000);
   supervisorUpdate(&sensors, &setpoint, 0);
-  check("commander_2000ms_boundary_allows_motors", supervisorAreMotorsAllowedToRun());
+  check(bench ? "bench_blocks_motors_at_commander_2000ms_boundary" : "commander_2000ms_boundary_allows_motors",
+        supervisorAreMotorsAllowedToRun() == !bench);
 
   tick += 1;
   supervisorUpdate(&sensors, &setpoint, 0);

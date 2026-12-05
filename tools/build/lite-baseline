@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-    echo "Uso: $0 {cf2|cf21bl|bolt|tag|flapper} [--tests] [--profile {sin-loco|xyz|pid|ekf|decks|sin-hlc|pid-ekf|pid-ekf-decks|lite|lite-resources}]" >&2
+    echo "Uso: $0 {cf2|cf21bl|bolt|tag|flapper} [--tests] [--profile {sin-loco|xyz|pid|ekf|decks|sin-hlc|pid-ekf|pid-ekf-decks|lite|lite-resources|lite-bench}]" >&2
     exit 2
 }
 
@@ -15,7 +15,7 @@ while (( $# )); do
     case "$1" in
         --tests) with_tests=true; shift ;;
         --profile)
-            [[ "$platform" == cf2 && "${2:-}" =~ ^(sin-loco|xyz|pid|ekf|decks|sin-hlc|pid-ekf|pid-ekf-decks|lite|lite-resources)$ ]] || usage
+            [[ "$platform" == cf2 && "${2:-}" =~ ^(sin-loco|xyz|pid|ekf|decks|sin-hlc|pid-ekf|pid-ekf-decks|lite|lite-resources|lite-bench)$ ]] || usage
             profile=$2
             shift 2
             ;;
@@ -82,10 +82,13 @@ if [[ "$profile" != original ]]; then
         sin-loco|xyz) fragments=("$config_dir/$profile.conf") ;;
         pid-ekf) fragments=("$config_dir"/{xyz,pid,ekf}.conf) ;;
         pid-ekf-decks) fragments=("$config_dir"/{xyz,pid,ekf,decks}.conf) ;;
-        lite|lite-resources)
+        lite|lite-resources|lite-bench)
             fragments=("$config_dir"/{xyz,pid,ekf,decks,sin-hlc,mode1-diagnostics}.conf)
-            if [[ "$profile" == lite-resources ]]; then
+            if [[ "$profile" != lite ]]; then
                 fragments+=("$config_dir/resources.conf")
+            fi
+            if [[ "$profile" == lite-bench ]]; then
+                fragments+=("$config_dir/bench.conf")
             fi
             ;;
         *) fragments=("$config_dir/xyz.conf" "$config_dir/$profile.conf") ;;

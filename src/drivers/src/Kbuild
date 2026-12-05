@@ -9,7 +9,11 @@ obj-y += led.o
 obj-y += lh_bootloader.o
 obj-y += lps25h.o
 obj-y += maxsonar.o
+ifeq ($(CONFIG_LITE_BENCH),y)
+obj-y += motors_bench.o
+else
 obj-y += motors.o
+endif
 obj-y += mpu6050.o
 obj-y += mpu6500.o
 obj-y += ms5611.o

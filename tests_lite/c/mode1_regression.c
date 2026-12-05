@@ -86,9 +86,13 @@ static void testIsolatedContractWithPid(void)
                         degrees(reference.yaw_rate), false);
   }
   const control_t output = evaluate(&estimate, &setpoint, 0);
+#ifdef CONFIG_LITE_BENCH
+  check("bench_supervisor_blocks_contract_even_in_flying_fixture", !accepted && output.thrust == 0);
+#else
   check("contract_reference_reaches_original_pid_in_memory",
         accepted && output.thrust > 0 && attitudeDesired.pitch < 0 &&
         closeTo(attitudeDesired.yaw, 0.18f, 0.001f));
+#endif
 
   emergency = true;
   input.supervisor_ok = supervisorAreMotorsAllowedToRun();

@@ -119,12 +119,24 @@ def arm_mode1_suite(directory, build, timeout, profile):
     }
     diagnostics = {"estimatorKalmanCopiedDiagnostic", "liteMode1DiagnosticWord", "liteObservation"}
     original = {"controllerPid", "estimatorKalman", "supervisorAreMotorsAllowedToRun", "motorsStop"}
-    if profile in ("lite", "lite-resources"):
+    if profile in ("lite", "lite-resources", "lite-bench"):
         passed = contract <= mapped and (contract | diagnostics) <= symbols.keys()
     else:
         passed = not (contract | diagnostics) & (symbols.keys() | mapped)
     resources_linked = "__logs_liteRes" in symbols
-    passed = passed and original <= symbols.keys() and resources_linked == (profile == "lite-resources")
+    passed = passed and original <= symbols.keys() and resources_linked == (profile in ("lite-resources", "lite-bench"))
+    if profile == "lite-bench":
+        config = set((build / ".config").read_text().splitlines())
+        forbidden = {
+            "motorMapDefaultBrushed", "motorSetEnable", "motorPowerSet", "motorsWriteRatio",
+            "motorsEnablePWM", "motorsEnablePassthough", "motorsESCSetHi",
+            "motorsDshotSetup", "esc4wayInit", "esc4wayProcess", "healthRunTests",
+        }
+        passed = passed and {"CONFIG_LITE_BENCH=y", "CONFIG_MOTORS_REQUIRE_ARMING=y"} <= config
+        passed = passed and {"motorsInit", "motorsTest", "supervisorRequestArming"} <= mapped
+        passed = passed and not forbidden.intersection(symbols)
+        drivers = build / "src/drivers/src"
+        passed = passed and (drivers / "motors_bench.o").is_file() and not (drivers / "motors.o").exists()
     return result(
         "passed" if passed else "failed", tests_run=1, map=str(map_path),
         contract_text_bytes=sum(symbols.get(name, 0) for name in contract),
@@ -195,7 +207,10 @@ def official_suites(directory, timeout, include_host=False, profile='original'):
             link.unlink()
     if include_host:
         config = artifacts / "build/include/generated" if artifacts else None
-        for host_suite in ("safety", "localization", "mode1", "mode1_contract"):
+        host_suites = ("safety", "localization", "mode1", "mode1_contract")
+        if profile == "lite-bench":
+            host_suites += ("bench",)
+        for host_suite in host_suites:
             key = f"c_{host_suite}"
             if config and (config / "autoconf.h").is_file() and build_ok:
                 suites[key] = c_host_suite(directory, config, timeout, host_suite)
@@ -210,7 +225,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=("all", "simulated", "official", "physical"), default="all")
     parser.add_argument(
-        "--profile", choices=("original", "sin-loco", "xyz", "pid", "ekf", "decks", "sin-hlc", "pid-ekf", "pid-ekf-decks", "lite", "lite-resources"),
+        "--profile", choices=("original", "sin-loco", "xyz", "pid", "ekf", "decks", "sin-hlc", "pid-ekf", "pid-ekf-decks", "lite", "lite-resources", "lite-bench"),
         help="perfil de firmware (Lite por defecto; original para --suite official)",
     )
     parser.add_argument("--json", type=Path, help="ruta del informe JSON")
@@ -238,7 +253,7 @@ def main():
     suites = {
         name: result("not_run", reason="Suite no seleccionada") for name in (
             "simulated", "python_position", "python_mode1", "physical_protocol", "build_cf2", "arm_mode1", "official_c", "official_python",
-            "official_runner", "c_safety", "c_localization", "c_mode1", "c_mode1_contract",
+            "official_runner", "c_safety", "c_localization", "c_mode1", "c_mode1_contract", "c_bench",
         )
     }
     suites["hardware"] = result("not_run", reason="Diagnóstico físico sin seleccionar")
@@ -279,6 +294,8 @@ def main():
         "official": ("build_cf2", "arm_mode1", "official_c", "official_python", "official_runner"),
     }
     selected = (*required["simulated"], *required["official"], "c_safety", "c_localization", "c_mode1", "c_mode1_contract") if args.suite == "all" else required[args.suite]
+    if args.suite == "all" and profile == "lite-bench":
+        selected += ("c_bench",)
     passed = not interrupted and all(suites[name]["status"] == "passed" for name in selected)
     report = {
         "schema_version": 1, "selection": args.suite, "profile": profile, "passed": passed,
