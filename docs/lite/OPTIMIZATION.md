@@ -229,3 +229,13 @@ La compilación ARM de `lite-resources` mide **189 348 B** de binario, **188 892
 El firmware instalado reportó `2026.08 +4`. Su tabla de telemetría carecía de los contadores `liteRes`, así que en el ensayo físico no se midieron heap, margen de pila ni CPU. El RTT del eco y la frecuencia de telemetría quedan como referencia de comunicación en reposo. [Resultados físicos](TESTING.md)
 
 El 5 de diciembre se reconfirmó la huella estática de `lite-resources` con una compilación limpia. La validación dinámica permanece pendiente por autoarmado y PWM de arranque. [Punto de control](TESTING.md)
+
+## Huella estática de lite-bench frente a lite-resources
+
+| Perfil | Binario (B) | Flash (B) | RAM principal (B) | CCM (B) |
+|---|---:|---:|---:|---:|
+| `lite-resources` | 189 348 | 188 892 | 76 872 | 38 176 |
+| `lite-bench` | 178 528 | 178 072 | 76 404 | 38 176 |
+| Diferencia | −10 820 | −10 820 | −468 | 0 |
+
+No se redimensionaron heap, pilas, buffers ni colas. El descenso de secciones estáticas incluye código y estado descartados al excluir el controlador físico, la sobreescritura, el passthrough operativo y las pruebas de salud actuantes. El ELF conserva 30 000 B de heap, 1 800 B en cada pila de estabilizador y Kalman, 1 200 B en la pila de passthrough y 512 B en cada una de sus colas. Las futuras observaciones del heap, los márgenes de pila y el tiempo inactivo describirán este perfil en reposo. No incluirán el coste de transacciones PWM, mezcla con motores autorizados, compensación de batería bajo carga, sonidos de motor o pruebas de salud actuantes. No deben usarse para dimensionar reservas de perfiles operativos. [Seguridad](SAFETY.md)

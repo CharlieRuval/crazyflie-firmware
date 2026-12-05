@@ -108,6 +108,11 @@
 
 - `lite-resources` compiló y pasó 627 comprobaciones. Se verificaron el artefacto ARM y la imagen oficial de recuperación. El arranque candidato puede autoarmarse y aplicar PWM al probar los motores, por lo que sigue bloqueada la autorización de flasheo en condiciones no actuantes. [Punto de control](docs/lite/TESTING.md)
 
+## Variante de diagnóstico lite-bench
+
+- Se corrigió el bloqueo de la revisión anterior en una variante separada. Rechaza el armado, usa un backend sin acceso a periféricos de motores y conserva supervisor, EKF, PID, CRTP e instrumentación. Se verificaron ELF, MAP y desensamblado. [Arquitectura](docs/lite/ARCHITECTURE.md)
+- El artefacto limpio mide 178 528 B. Se documentó la secuencia de flasheo y recuperación con aislamiento físico. El hardware y las mediciones dinámicas quedan pendientes de autorización expresa. [Punto de control](docs/lite/TESTING.md)
+
 ## Pendientes
 
 - Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), incluidos los plazos operativos y la validación futura de los demás decodificadores.

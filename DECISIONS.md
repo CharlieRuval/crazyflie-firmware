@@ -77,3 +77,7 @@ El enlace de referencia se caracterizó en reposo sin hélices. Se conservan las
 ## Punto de control de flasheo
 
 El candidato de recursos pasa las pruebas de anfitrión y la auditoría de enlace, pero no se presenta para autorización de flasheo mientras conserve autoarmado y PWM de arranque con motores conectados. Se propone revisar una variante no actuante con armado explícito y barrera de salida verificada, conservando el perfil de referencia. La imagen oficial `2026.08` se verificó como recuperación de STM32. [Punto de control](docs/lite/TESTING.md)
+
+## Variante no actuante de banco
+
+Se separa `lite-bench` de los perfiles operativos mediante selección de backend en compilación, rechazo de armado y conservación de la parada y watchdog originales. Para el primer diagnóstico se propone aislamiento de motores y entrada fría para que el firmware anterior, el bootloader y el firmware oficial de recuperación queden cubiertos por una barrera física. Quedan pendientes autorización, comprobación eléctrica y mediciones dinámicas. [Seguridad](docs/lite/SAFETY.md)

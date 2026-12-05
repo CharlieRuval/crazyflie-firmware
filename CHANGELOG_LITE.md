@@ -69,3 +69,8 @@
 ## Auditoría previa al flasheo
 
 - Compilado e inspeccionado el candidato ARM y verificada la descarga de recuperación oficial. Se documentó el bloqueo por autoarmado y PWM de arranque. [Punto de control](docs/lite/TESTING.md)
+
+## Perfil de diagnóstico lite-bench
+
+- Añadido un perfil de recursos con backend sin periféricos, rechazo de armado y bloqueo de rutas de salud y passthrough actuantes.
+- Verificadas las barreras en el anfitrión y en los artefactos ARM. Preparado el punto de control con aislamiento físico y recuperación. [Pruebas](docs/lite/TESTING.md)

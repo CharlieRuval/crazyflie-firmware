@@ -222,3 +222,31 @@ Objetivo identificado en el ensayo anterior como Crazyflie 2.1, target `cf2`, va
 - El procedimiento futuro usa `cfloader flash <cf2.bin-validado> stm32-fw -w <URI-confirmada>`. Si falla el arranque, con autorización se aísla el objetivo de otros Crazyflies, se solicita entrar manualmente al bootloader frío y se programa el binario oficial bruto con `cfloader flash <cf2-oficial.bin> stm32-fw`. La recuperación mantiene el alcance STM32. Antes de dejar arrancar firmware oficial con motores conectados hay que resolver sus efectos de arranque. [Herramienta y destinos](https://www.bitcraze.io/documentation/repository/crazyflie-clients-python/master/functional-areas/cfloader/)
 
 **Punto de control bloqueado.** El perfil inspeccionado puede autoarmarse y el desensamblado ARM demuestra que `motorsTest()` llama a `motorsBeep()`. El diagnóstico de radio se mantiene de solo lectura, pero las condiciones no actuantes de arranque no se cumplen. No se conectó con el Crazyflie ni se ejecutaron flasheo, recuperación o mediciones dinámicas.
+
+## Punto de control de lite-bench
+
+Objetivo previsto Crazyflie 2.1 con escobillas, tipo `CF21`, STM32F405, BMI088 por I²C y BMP3xx. El candidato conserva el perfil de sensores de `cf2` y usa el backend sin periféricos. No se conectó ni encendió el dispositivo durante esta fase.
+
+El artefacto se construyó desde la revisión limpia **`9b82eabe`** con `tools/build/lite-baseline cf2 --profile lite-bench`. La ruta es `.cache/crazyflie-lite/cf2.lite-bench.y7aJImH5/build/cf2.bin`, tamaño **178 528 B**, SHA-256 `067eed786090234021d85986c54b10e3e32bfde22173bd805f7b82d91745e086`. La configuración resuelta tiene SHA-256 `591e38c40090f615edb84d03ef38191470a3a64f154f250acdc6c113bb335b9e`.
+
+El banco C verifica arranque, autoprueba, solicitudes máximas y fuera de rango, tonos, parada y reinicialización del backend real del perfil. La regresión C del supervisor cubre solicitudes válidas e incompletas, pérdida de comunicación, parada, watchdog y rechazo en estados preparados para volar. Se conservan las 43 regresiones de seguridad en cada perfil. En banco, tres aserciones esperan el bloqueo adicional al recibir armado válido, armado no canónico y al llegar al límite de watchdog todavía permisivo en operación. El banco integrado de modo 1 comprueba además que el supervisor veta la referencia aun con un estado de vuelo sintético. Se conservan los ensayos del PID aislado.
+
+La auditoría ELF/MAP verifica el backend, el EKF, PID, supervisor, autoprueba del contrato e instrumentación. Comprueba también la ausencia del controlador físico y las rutas de sobreescritura, health y ESC. El objeto de banco carece de símbolos externos. El desensamblado de la imagen candidata muestra que el inicializador escribe un byte de SRAM y que PWM, parada y reset de ESC retornan sin tocar periféricos. El listado local queda en `.cache/crazyflie-lite/cf2.lite-bench.y7aJImH5/bench-disassembly.txt`. Los JSON de suites quedan en `.cache/crazyflie-lite/bench-regression-*.json`.
+
+### Procedimiento propuesto tras autorización expresa
+
+1. Revalidar SHA-256 y destino `stm32-fw`. Confirmar por separado el equipo apagado, retirada de hélices, aislamiento de los cuatro motores y conexión del Crazyradio a la VM. El aislamiento se mantiene durante programación, reinicios y recuperación. Aislar el objetivo de otros Crazyflies antes de entrar al bootloader frío para evitar que la búsqueda seleccione otro equipo.
+2. Con confirmación del usuario, entrar directamente al bootloader frío. Así se evita arrancar primero el firmware instalado, que queda fuera de las barreras de Lite Bench. Ejecutar `.pixi/envs/default/bin/cfloader flash <ruta-del-candidato-verificado> stm32-fw`. Usar el binario bruto y un solo destino. No se elige nRF, Crazyradio ni firmware de deck. Evitar interrupciones de alimentación, enlace o USB durante la escritura.
+3. Tras reiniciar, usar el diagnóstico de lectura. Confirmar identificación, arranque, EKF, supervisor desarmado y permiso de motores falso. Comparar varias ventanas en reposo con la referencia y confirmar por separado cualquier comprobación eléctrica. Cerrar el enlace y confirmar el apagado y la desconexión.
+4. Si falla el arranque, detener el ensayo y solicitar autorización de recuperación. Mantener el aislamiento físico. Confirmar entrada al bootloader frío y usar el mismo destino `stm32-fw` con `.cache/crazyflie-lite/recovery-2026.08/cf2-2026.08.bin`, SHA-256 `9b745fe76da30e071ba8e04e6a8535d1dbd747d7ce6ca72d2d3ccf8c18978298`. Mantener los motores aislados también durante el arranque del firmware oficial, que puede actuar. La imagen oficial `2026.08` es compatible y no se ha verificado como copia exacta de `2026.08 +4`. [Destinos de cfloader](https://www.bitcraze.io/documentation/repository/crazyflie-clients-python/master/functional-areas/cfloader/) · [Recuperación de Bitcraze](https://www.bitcraze.io/documentation/repository/crazyflie-clients-python/master/userguides/recovery-mode/)
+
+| Perfil | Comprobaciones aprobadas | C oficiales | Python oficiales | Regresiones C de seguridad | Pruebas específicas del backend |
+|---|---:|---:|---:|---:|---:|
+| `lite-bench` | 632 | 441 | 23 | 43 | 5 |
+| `lite-resources` | 627 | 441 | 23 | 43 | — |
+| `lite` | 627 | 441 | 23 | 43 | — |
+| `original` | 757 | 572 | 23 | 43 | — |
+
+Al validar el microcontrolador, la lectura del bit de armado puede hacerse por la consulta de estado CRTP 9/0 del supervisor. Esa consulta aún no forma parte del script de banco físico de la fase anterior. El permiso de motores se contrastará con `liteDiag.observation`. [Protocolo del supervisor](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/functional-areas/crtp/crtp_supervisor/)
+
+En las primeras ejecuciones de `original`, GCC produjo dos errores internos en unidades distintas, el wrapper generado de Python y un mock oficial de Loco. Los registros iniciales quedan como `bench-regression-original-first.json` y `bench-regression-original-second.json`. Se repitió la suite con afinidad a un solo núcleo, sin cambiar el código ni la versión del compilador.
