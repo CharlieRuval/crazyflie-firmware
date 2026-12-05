@@ -79,3 +79,8 @@
 
 - Programado solo STM32 y cotejado el SHA-256 por lectura de vuelta. Arranque, supervisor y EKF verificados con los motores aislados.
 - Caracterizada la comunicación inicial. La medición de recursos se detuvo por un fallo de la sonda de pila del estabilizador. [Resultados](docs/lite/TESTING.md)
+
+## Corrección de la telemetría de pilas de Lite
+
+- Sustituida la búsqueda por nombre por los handles de las tareas estáticas. Añadidas regresiones de callbacks y del ciclo del bloque de log.
+- Preparada y auditada una nueva imagen de banco. El ensayo físico queda pendiente de un nuevo punto de autorización.

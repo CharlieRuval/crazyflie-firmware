@@ -85,3 +85,7 @@ Se separa `lite-bench` de los perfiles operativos mediante selección de backend
 ## Corrección pendiente de la sonda de pila
 
 La ventana de recursos se interrumpió al activar `liteRes`. El análisis confirmó que buscar la tarea por su nombre completo excede el límite de FreeRTOS. La siguiente revisión debe estudiar pasar los handles de tarea existentes y cubrir ese camino con una regresión. El firmware instalado sigue siendo el artefacto autorizado y cualquier nueva programación requiere su propio punto de control. [Recursos](docs/lite/OPTIMIZATION.md)
+
+## Identificadores de la sonda liteRes
+
+Se conservan los handles de creación del estabilizador y Kalman durante todo el arranque. Esta opción evita nombres ambiguos, no requiere tareas auxiliares y mantiene un único lugar de publicación por tarea. La ausencia de handle se informa mediante un centinela. La frecuencia de 1 Hz sigue siendo un parámetro de diagnóstico y su coste se medirá cuando se autorice la prueba física.

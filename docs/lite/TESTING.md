@@ -268,3 +268,20 @@ Los ensayos cortos permiten comparar RTT y frecuencia observada en reposo. No pe
 Se detuvo el ensayo al activar el bloque `liteRes`. El TOC ofrecía sus seis señales, pero no se recibió ninguna trama de recursos ni confirmación de borrado de ese bloque. El enlace se cerró y el usuario confirmó apagado, desconexión de batería y retirada del Crazyradio. Se verificó la desaparición del nodo USB con la ACL. No se inició otra ventana ni se restauró firmware. Los datos originales se conservan en `.cache/crazyflie-lite/lite-bench-physical-2026-12-05.json` y el registro de programación en `.cache/crazyflie-lite/lite-bench-flash-2026-12-05.log`. Los registros de GCC de la etapa previa se conservaron.
 
 `tools.diagnostics.lite_bench_read` distingue fallos de arranque, armado, EKF y recursos antes de continuar con cada ventana. Las cinco pruebas de protocolo sin hardware pasan, incluida la comprobación de que la consulta de supervisor usa el canal de información 9/0 y que la autoprueba se lee por 2/1. La herramienta conserva datos parciales en JSON cuando detecta una anomalía.
+
+## Punto de control de la corrección liteRes
+
+`c_resources` usa las funciones y la tabla de log reales de la sonda con dobles del kernel. Comprueba handles aún no publicados, una tarea ausente, contextos de nueve y diez caracteres, un contexto inválido y adquisiciones repetidas de los seis contadores. La prueba de protocolo ejecuta creación, inicio, adquisición de una trama de seis palabras y borrado del bloque. También mantiene las regresiones de borrado tras fallo de lectura y rechazo de un bloque ajeno.
+
+El candidato limpio **`c05441f9`** está en `.cache/crazyflie-lite/cf2.lite-bench.7ixj0k9W/build/cf2.bin`, **178 304 B**, SHA-256 `06ab7bd7e782c014802ca3e6cf85cc4a442867856b416d9bbb67df42bb26903a`. ELF y MAP confirman ambos getters, la tabla liteRes y el backend de banco, y excluyen `xTaskGetHandle` y el controlador físico. El desensamblado comprueba que la rama nula genera `0xffffffff` sin invocar el kernel y que las llamadas de PWM, parada y reinicio de ESC retornan sin tocar periféricos. El listado local queda en `.cache/crazyflie-lite/cf2.lite-bench.7ixj0k9W/lite-res-safety-disassembly.txt`.
+
+Para repetir el ensayo una vez autorizado, seguir el procedimiento de bootloader frío y revalidar el UID STM32 antes de programar únicamente `stm32-fw`. Mantener los motores eléctricamente aislados y verificar el hash por lectura de vuelta. Tras confirmar autoprueba, EKF activo y supervisor desarmado, repetir las ventanas de 5 y 15 s en reposo con la sonda a 1 Hz. Confirmar recepción de los seis valores y borrado del bloque después de cada ventana. Interpretar `UINT32_MAX` en los márgenes de pila como tarea no disponible. Ante una nueva anomalía, cerrar el enlace y detener el ensayo. La recuperación oficial `cf2-2026.08.bin` está disponible y su SHA-256 se volvió a verificar. Cualquier restauración requiere autorización específica.
+
+| Perfil | Comprobaciones aprobadas | Regresiones C de seguridad | Regresiones C de recursos |
+|---|---:|---:|---:|
+| `lite-bench` | 639 | 43 | 5 |
+| `lite-resources` | 634 | 43 | 5 |
+| `lite` | 629 | 43 | — |
+| `original` | 759 | 43 | — |
+
+Los JSON locales se guardaron como `.cache/crazyflie-lite/lite-res-fix-<perfil>.json`. Por el antecedente de errores internos de GCC, `original` se ejecutó con afinidad a un núcleo. Se conservan los registros históricos. El hardware quedó fuera de todas las ejecuciones.

@@ -136,3 +136,9 @@ Los pines no pasan al modo alternativo PWM desde el backend. Las pruebas de cód
 ## Cierre de la primera sesión física
 
 La verificación de lectura posterior al flasheo confirmó el hash autorizado y el diagnóstico confirmó ausencia de armado y permiso de motores. Se detuvo al primer fallo de recursos, sin repetir el ensayo ni restaurar firmware. El usuario confirmó equipo apagado, sin batería y con los cuatro motores todavía aislados. El Crazyradio se desconectó y la ACL temporal desapareció con el nodo USB. [Resultados físicos](TESTING.md)
+
+## Revisión de liteRes tras el primer ensayo
+
+La sonda lee handles de tareas estáticas con vida útil de todo el arranque. Un handle todavía ausente informa un valor centinela sin entrar a la API de pilas. Las etiquetas truncadas y los datos del paquete no seleccionan tareas. La auditoría ARM verifica que la búsqueda por nombre queda fuera de las imágenes instrumentadas. Las aserciones siguen habilitadas. El ELF del candidato conserva el backend sin periféricos, el rechazo de armado y la evaluación del watchdog y parada del supervisor.
+
+La imagen instalada es la de la primera prueba y sigue apagada. La nueva imagen, aunque comprobada en software, requiere autorización y repetición de las confirmaciones de aislamiento, energía, objetivo y bootloader frío. [Punto de control](TESTING.md)

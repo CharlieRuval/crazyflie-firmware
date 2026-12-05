@@ -118,6 +118,11 @@
 - Se programó solo `stm32-fw` y se verificó por lectura el SHA-256 aprobado. Se confirmaron autoprueba, EKF seleccionado, supervisor desarmado y permiso de motores falso.
 - La primera ventana recibió 30 de 30 ecos y 50 tramas en 5 s. Se detuvo el ensayo al fallar la sonda de recursos. El Crazyflie permanece apagado, sin batería y con los motores aislados. Quedan pendientes corregir la sonda, revisar un nuevo artefacto y obtener autorización específica para programarlo. [Resultados](docs/lite/TESTING.md) · [Diagnóstico](docs/lite/OPTIMIZATION.md)
 
+## Corrección de la sonda liteRes
+
+- Lite usa los handles de creación del estabilizador y Kalman. Si una tarea no está disponible, se devuelve un centinela sin entrar a la consulta FreeRTOS. El candidato limpio conserva la inhibición de motores y armado. [Punto de control](docs/lite/TESTING.md)
+- La imagen instalada sigue siendo la de la primera prueba. La adquisición física de heap, pilas y CPU queda pendiente de autorización expresa de la nueva imagen. [Recursos](docs/lite/OPTIMIZATION.md)
+
 ## Pendientes
 
 - Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), incluidos los plazos operativos y la validación futura de los demás decodificadores.

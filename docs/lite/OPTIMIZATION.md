@@ -243,3 +243,18 @@ No se redimensionaron heap, pilas, buffers ni colas. El descenso de secciones es
 ## Fallo de la primera medición dinámica
 
 No se obtuvieron valores de heap, pilas, CPU, ocupación o frecuencia de tareas. Las señales de recursos existían en el TOC y el bloque no devolvió muestras. La revisión de fuentes y desensamblado identifica un defecto concreto de la sonda. `stackFree()` pasa `STABILIZER` de 10 caracteres a `xTaskGetHandle()`, que exige longitud menor que `configMAX_TASK_NAME_LEN=10` y llama a `assertFail` si se incumple. Ese camino explica el cese de telemetría y la falta de respuesta al borrar el bloque. No se capturó en vivo la consola de aserción. Para una revisión futura, pasar los handles de las tareas ya creadas y probar su adquisición en anfitrión antes de generar otro artefacto. Los cambios de reservas y el reflasheo quedaron fuera de esta sesión. [Sonda](../../src/modules/src/lite_resources.c) · [Mediciones físicas](TESTING.md)
+
+## Corrección de la sonda de pila
+
+FreeRTOS guarda la etiqueta en `pcTaskName[configMAX_TASK_NAME_LEN]` y fuerza la terminación nula en el último byte. Con el límite de diez bytes, `STABILIZER` se almacena como `STABILIZE`. En el ELF anterior, `xTaskGetHandle` comprobaba que la entrada no superara nueve caracteres y llamaba a `assertFail` si se excedía. El otro nombre que consultaba la sonda era `KALMAN`, de seis caracteres. El fallo físico observado fue la ausencia de tramas de recursos y de confirmación de borrado al abrir el bloque. La rama de aserción se demostró por código y desensamblado. No se capturó en vivo la consola de aserción.
+
+Cada módulo conserva el `TaskHandle_t` devuelto por la creación estática de su tarea permanente. `liteRes` consulta esos dos identificadores, ignora el contexto del callback y devuelve `UINT32_MAX` cuando no hay handle. FreeRTOS interpretaría un handle nulo como la tarea llamante, por lo que la comprobación ocurre antes de llamar al kernel. Ya no se habilita `xTaskGetHandle` para instrumentación. No hay un selector de identificadores ni punteros procedentes de CRTP.
+
+Los seis valores se consultan desde el trabajador de log existente. El scheduler crea idle e inicializa el temporizador de estadísticas antes de ejecutar ese trabajador, por lo que las adquisiciones actuales de idle y reloj no se usan antes de su inicialización. La tabla enlazada inicializa explícitamente los callbacks. Las aserciones de integridad quedan activas. La búsqueda de tareas y su suspensión del scheduler desaparecen. El coste que permanece es el recorrido de la zona libre de cada pila, dependiente del margen, más los accesos a contadores. El procedimiento conserva el muestreo de recursos a 1 Hz y deja pendiente medir el coste bajo carga.
+
+| Perfil | Binario anterior → nuevo (B) | Flash anterior → nueva (B) | RAM principal anterior → nueva (B) | CCM (B) |
+|---|---:|---:|---:|---:|
+| `lite-bench` | 178 528 → 178 304 | 178 072 → 177 848 | 76 404 → 76 412 | 38 176 |
+| `lite-resources` | 189 348 → 189 124 | 188 892 → 188 668 | 76 872 → 76 880 | 38 176 |
+
+En ambos perfiles instrumentados se miden **224 B menos de binario y Flash** y **8 B más de RAM principal** para los dos handles. El ELF del banco conserva 30 000 B de heap, 1 800 B en cada pila de estabilizador y Kalman, 1 200 B en la pila de passthrough y 512 B en cada una de sus colas. El coste temporal y los márgenes dinámicos no se han medido con la imagen corregida.
