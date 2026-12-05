@@ -104,6 +104,10 @@
 - El target `cf2` incluye Crazyflie 2.1 con motores con escobillas y BMI088. Se verificó `cflib` 0.1.31 en Pixi. Ubuntu enumeró el Crazyradio 2.0 por USB. Inicialmente el nodo pertenecía a `root:root` y para esta cuenta solo tenía permiso de lectura.
 - La suite física optativa genera JSON y usa diagnóstico CRTP de lectura. El perfil `lite-resources` prepara contadores de heap, pila y carga estimada para la imagen futura. Se completaron dos ensayos de lectura con el firmware instalado `2026.08 +4`. Llegaron 60 de 60 ecos y 100 tramas de telemetría. La reconexión confirmó el estimador complementario. Quedan pendientes las métricas de recursos en ejecución y la validación del EKF en Lite, sujetas a autorización posterior de flasheo. [Pruebas](docs/lite/TESTING.md) · [Recursos](docs/lite/OPTIMIZATION.md)
 
+## Punto de control del 5 de diciembre de 2026
+
+- `lite-resources` compiló y pasó 627 comprobaciones. Se verificaron el artefacto ARM y la imagen oficial de recuperación. El arranque candidato puede autoarmarse y aplicar PWM al probar los motores, por lo que sigue bloqueada la autorización de flasheo en condiciones no actuantes. [Punto de control](docs/lite/TESTING.md)
+
 ## Pendientes
 
 - Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), incluidos los plazos operativos y la validación futura de los demás decodificadores.

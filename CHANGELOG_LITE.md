@@ -65,3 +65,7 @@
 - Añadida la suite física optativa con identificación, eco, telemetría y JSON, junto con pruebas de protocolo sin radio.
 - Añadida instrumentación de recursos en el perfil de banco `lite-resources`. La imagen se prepara para una autorización posterior de flasheo.
 - Registrados dos ensayos físicos de lectura con firmware `2026.08 +4`, 60 ecos recibidos y telemetría a 10 Hz. [Referencia física](docs/lite/TESTING.md)
+
+## Auditoría previa al flasheo
+
+- Compilado e inspeccionado el candidato ARM y verificada la descarga de recuperación oficial. Se documentó el bloqueo por autoarmado y PWM de arranque. [Punto de control](docs/lite/TESTING.md)

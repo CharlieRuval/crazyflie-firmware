@@ -227,3 +227,5 @@ El firmware instalado reportará únicamente señales presentes en su TOC. La co
 La compilación ARM de `lite-resources` mide **189 348 B** de binario, **188 892 B** de Flash, **76 872 B** de RAM principal y **38 176 B** de CCM. El coste estático frente a Lite es **+584 B** de binario y Flash y **0 B** de RAM principal y CCM. El ELF confirma la tabla `liteRes` y los símbolos de FreeRTOS que permiten consultar el margen de pila y el contador inactivo.
 
 El firmware instalado reportó `2026.08 +4`. Su tabla de telemetría carecía de los contadores `liteRes`, así que en el ensayo físico no se midieron heap, margen de pila ni CPU. El RTT del eco y la frecuencia de telemetría quedan como referencia de comunicación en reposo. [Resultados físicos](TESTING.md)
+
+El 5 de diciembre se reconfirmó la huella estática de `lite-resources` con una compilación limpia. La validación dinámica permanece pendiente por autoarmado y PWM de arranque. [Punto de control](TESTING.md)

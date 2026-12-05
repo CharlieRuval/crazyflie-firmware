@@ -73,3 +73,7 @@ La implementación del contrato pasa a Kbuild con una opción exclusiva del perf
 Se usa el transporte de bajo nivel de cflib porque el cierre de la API de alto nivel envía una consigna. La suite física es optativa y requiere confirmar URI y retirada de hélices. La instrumentación de heap, pila e inactividad queda en el perfil `lite-resources`, separado de Lite predeterminado. El RTT y la recepción de telemetría no resuelven por sí solos el sincronismo ni la edad de captura. [Pruebas](docs/lite/TESTING.md) · [Recursos](docs/lite/OPTIMIZATION.md)
 
 El enlace de referencia se caracterizó en reposo sin hélices. Se conservan las mediciones de RTT y sus condiciones como referencia de comparación. La evidencia disponible no fija aún los límites de edad, espera o recuperación del modo 1. [Referencia física](docs/lite/TESTING.md)
+
+## Punto de control de flasheo
+
+El candidato de recursos pasa las pruebas de anfitrión y la auditoría de enlace, pero no se presenta para autorización de flasheo mientras conserve autoarmado y PWM de arranque con motores conectados. Se propone revisar una variante no actuante con armado explícito y barrera de salida verificada, conservando el perfil de referencia. La imagen oficial `2026.08` se verificó como recuperación de STM32. [Punto de control](docs/lite/TESTING.md)
