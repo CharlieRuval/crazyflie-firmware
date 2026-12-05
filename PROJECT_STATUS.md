@@ -113,6 +113,11 @@
 - Se corrigió el bloqueo de la revisión anterior en una variante separada. Rechaza el armado, usa un backend sin acceso a periféricos de motores y conserva supervisor, EKF, PID, CRTP e instrumentación. Se verificaron ELF, MAP y desensamblado. [Arquitectura](docs/lite/ARCHITECTURE.md)
 - El artefacto limpio mide 178 528 B. Se documentó la secuencia de flasheo y recuperación con aislamiento físico. El hardware y las mediciones dinámicas quedan pendientes de autorización expresa. [Punto de control](docs/lite/TESTING.md)
 
+## Primera sesión física de Lite Bench
+
+- Se programó solo `stm32-fw` y se verificó por lectura el SHA-256 aprobado. Se confirmaron autoprueba, EKF seleccionado, supervisor desarmado y permiso de motores falso.
+- La primera ventana recibió 30 de 30 ecos y 50 tramas en 5 s. Se detuvo el ensayo al fallar la sonda de recursos. El Crazyflie permanece apagado, sin batería y con los motores aislados. Quedan pendientes corregir la sonda, revisar un nuevo artefacto y obtener autorización específica para programarlo. [Resultados](docs/lite/TESTING.md) · [Diagnóstico](docs/lite/OPTIMIZATION.md)
+
 ## Pendientes
 
 - Cerrar las decisiones de contrato, interfaz y seguridad aún abiertas en el [plan](docs/lite/IMPLEMENTATION_PLAN.md), incluidos los plazos operativos y la validación futura de los demás decodificadores.

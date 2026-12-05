@@ -250,3 +250,21 @@ La auditoría ELF/MAP verifica el backend, el EKF, PID, supervisor, autoprueba d
 Al validar el microcontrolador, la lectura del bit de armado puede hacerse por la consulta de estado CRTP 9/0 del supervisor. Esa consulta aún no forma parte del script de banco físico de la fase anterior. El permiso de motores se contrastará con `liteDiag.observation`. [Protocolo del supervisor](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/functional-areas/crtp/crtp_supervisor/)
 
 En las primeras ejecuciones de `original`, GCC produjo dos errores internos en unidades distintas, el wrapper generado de Python y un mock oficial de Loco. Los registros iniciales quedan como `bench-regression-original-first.json` y `bench-regression-original-second.json`. Se repitió la suite con afinidad a un solo núcleo, sin cambiar el código ni la versión del compilador.
+
+## Primer arranque físico de Lite Bench, 5 de diciembre de 2026
+
+El usuario confirmó ausencia de alimentación, retirada de las cuatro hélices y desconexión de M1–M4. Ubuntu abrió el Crazyradio tras aplicar una ACL temporal. Se confirmó un único Crazyflie en bootloader frío. El cargador identificó el protocolo de familia CF2 `0x10`, destino `stm32 (0xFF)` con 1 024 páginas de 1 024 B y página inicial 16. Se leyó el UID del STM32 y se volvió a comparar en la misma conexión antes de escribir. Solo se programó `stm32-fw`. La lectura de vuelta de los **178 528 B autorizados** coincidió byte a byte y dio SHA-256 `067eed786090234021d85986c54b10e3e32bfde22173bd805f7b82d91745e086`. El otro MCU y los decks quedaron fuera de los destinos de programación.
+
+Tras el reinicio, CRTP informó Crazyflie 2.1, protocolo 13 y etiqueta `NA` de la compilación sin tag. La lectura de vuelta identifica la imagen de forma más precisa que esa etiqueta. `system.selftestPassed=1`, `stabilizer.estimator=2` y la consulta de supervisor devolvió `0x0400`, que confirma ausencia de armado y permiso de vuelo en los bits de estado y High Level Commander deshabilitado. Cincuenta muestras de `liteDiag.observation` mostraron predicción presente, chequeo de límites aceptado, edad de 7 ms y permiso de motores falso. La covarianza `kalman.varPX` aumentó de 0,224 a 1,116 durante esa ventana sin una referencia externa de posición. Esto confirma evolución del estimador y no demuestra convergencia.
+
+| Ensayo | Ecos recibidos | Mediana de RTT | p95 de RTT | Desviación de RTT | Telemetría |
+|---|---:|---:|---:|---:|---:|
+| Original inicial | 30/30 | 3,982 ms | 5,042 ms | 0,498 ms | 50 tramas en 5 s |
+| Original reconexión | 30/30 | 4,024 ms | 4,826 ms | 0,484 ms | 50 tramas en 5 s |
+| Lite Bench | 30/30 | 3,432 ms | 4,653 ms | 0,436 ms | 50 tramas en 5 s |
+
+Los ensayos cortos permiten comparar RTT y frecuencia observada en reposo. No permiten atribuir causalidad al perfil, estimar latencia unidireccional ni fijar límites operativos. La batería de Lite Bench marcó 3,933–3,938 V.
+
+Se detuvo el ensayo al activar el bloque `liteRes`. El TOC ofrecía sus seis señales, pero no se recibió ninguna trama de recursos ni confirmación de borrado de ese bloque. El enlace se cerró y el usuario confirmó apagado, desconexión de batería y retirada del Crazyradio. Se verificó la desaparición del nodo USB con la ACL. No se inició otra ventana ni se restauró firmware. Los datos originales se conservan en `.cache/crazyflie-lite/lite-bench-physical-2026-12-05.json` y el registro de programación en `.cache/crazyflie-lite/lite-bench-flash-2026-12-05.log`. Los registros de GCC de la etapa previa se conservaron.
+
+`tools.diagnostics.lite_bench_read` distingue fallos de arranque, armado, EKF y recursos antes de continuar con cada ventana. Las cinco pruebas de protocolo sin hardware pasan, incluida la comprobación de que la consulta de supervisor usa el canal de información 9/0 y que la autoprueba se lee por 2/1. La herramienta conserva datos parciales en JSON cuando detecta una anomalía.

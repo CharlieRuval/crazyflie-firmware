@@ -81,3 +81,7 @@ El candidato de recursos pasa las pruebas de anfitrión y la auditoría de enlac
 ## Variante no actuante de banco
 
 Se separa `lite-bench` de los perfiles operativos mediante selección de backend en compilación, rechazo de armado y conservación de la parada y watchdog originales. Para el primer diagnóstico se propone aislamiento de motores y entrada fría para que el firmware anterior, el bootloader y el firmware oficial de recuperación queden cubiertos por una barrera física. Quedan pendientes autorización, comprobación eléctrica y mediciones dinámicas. [Seguridad](docs/lite/SAFETY.md)
+
+## Corrección pendiente de la sonda de pila
+
+La ventana de recursos se interrumpió al activar `liteRes`. El análisis confirmó que buscar la tarea por su nombre completo excede el límite de FreeRTOS. La siguiente revisión debe estudiar pasar los handles de tarea existentes y cubrir ese camino con una regresión. El firmware instalado sigue siendo el artefacto autorizado y cualquier nueva programación requiere su propio punto de control. [Recursos](docs/lite/OPTIMIZATION.md)

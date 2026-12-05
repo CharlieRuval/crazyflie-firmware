@@ -74,3 +74,8 @@
 
 - Añadido un perfil de recursos con backend sin periféricos, rechazo de armado y bloqueo de rutas de salud y passthrough actuantes.
 - Verificadas las barreras en el anfitrión y en los artefactos ARM. Preparado el punto de control con aislamiento físico y recuperación. [Pruebas](docs/lite/TESTING.md)
+
+## Primer arranque físico de Lite Bench
+
+- Programado solo STM32 y cotejado el SHA-256 por lectura de vuelta. Arranque, supervisor y EKF verificados con los motores aislados.
+- Caracterizada la comunicación inicial. La medición de recursos se detuvo por un fallo de la sonda de pila del estabilizador. [Resultados](docs/lite/TESTING.md)

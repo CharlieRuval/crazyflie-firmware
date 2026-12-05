@@ -24,7 +24,7 @@ FORMATS = {1: "B", 2: "H", 3: "I", 4: "b", 5: "h", 6: "i", 7: "f"}
 # Include only firmware identification, link echo, parameter reads and our log block.
 COMMANDS = {
     (15, 0): {None}, (13, 1): {0, 1, 2}, (2, 0): {2, 3}, (2, 1): {None},
-    (5, 0): {2, 3}, (5, 1): {6, 3, 2},
+    (5, 0): {2, 3}, (5, 1): {6, 3, 2}, (9, 0): {12},
 }
 
 
@@ -100,15 +100,20 @@ class Diagnostics:
             if len(fields) >= 3:
                 yield b".".join(fields[:2]).decode("ascii", "replace"), index, item[3]
 
-    def read_estimator(self):
-        for name, index, kind in self.toc_entries(2):
-            if name == "stabilizer.estimator" and kind & 0x0F == 0x08:
+    def read_byte_parameter(self, name, kind):
+        for entry, index, entry_kind in self.toc_entries(2):
+            if entry == name and (entry_kind & 0x0F) == kind:
                 key = struct.pack("<H", index)
                 reply = self.request(2, 1, key, key + b"\0")
-                if reply and len(reply) == 4:
-                    return reply[3]
-                return None
+                return reply[3] if reply and len(reply) == 4 else None
         return None
+
+    def read_estimator(self):
+        return self.read_byte_parameter("stabilizer.estimator", 0x08)
+
+    def read_supervisor(self):
+        reply = self.request(9, 0, b"\x0c", b"\x8c")
+        return int.from_bytes(reply[1:], "little") if reply and len(reply) == 3 else None
 
     def find_signals(self):
         found = {}

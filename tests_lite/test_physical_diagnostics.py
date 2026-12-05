@@ -41,6 +41,20 @@ class DiagnosticProtocolTest(unittest.TestCase):
             unittest.mock.call(2, 0), unittest.mock.call(2, 0), unittest.mock.call(2, 1),
         ])
 
+    def test_supervisor_state_and_selftest_use_read_only_channels(self):
+        self.link.receive_packet.side_effect = [
+            SimpleNamespace(port=9, channel=0, data=b"\x8c\0\x04"),
+            SimpleNamespace(port=2, channel=0, data=b"\x03\x01\0"),
+            SimpleNamespace(port=2, channel=0, data=b"\x02\0\0\x40system\0selftestPassed\0"),
+            SimpleNamespace(port=2, channel=1, data=b"\0\0\0\x01"),
+        ]
+        self.assertEqual(self.diagnostic.read_supervisor(), 0x0400)
+        self.assertEqual(self.diagnostic.read_byte_parameter("system.selftestPassed", 0), 1)
+        self.assertEqual(self.packet.set_header.call_args_list, [
+            unittest.mock.call(9, 0), unittest.mock.call(2, 0), unittest.mock.call(2, 0),
+            unittest.mock.call(2, 1),
+        ])
+
     def test_owned_log_block_is_deleted_after_read_failure(self):
         report = {}
         with patch("tools.diagnostics.physical.secrets.randbelow", return_value=42), \
