@@ -108,4 +108,10 @@ Se acepta como referencia de esta unidad el UID de aplicación verificado en dos
 
 ## Confirmación de escritura en el banco
 
-Se mantiene la parada del intento ante cualquier carga de búfer o escritura sin confirmar. Un ACK de radio y una confirmación STM32 de `WRITE_FLASH` son comprobaciones distintas. cflib puede volver a emitir la escritura ante una respuesta ausente. La ruta de envío único se verificó con transporte simulado y queda pendiente validar su compatibilidad con el Crazyradio 2.0. El primer fallo físico ocurrió antes de pedir la primera escritura. Se conservan los registros y se revisará el transporte en software antes de plantear otra intervención. [Registro del intento](docs/lite/TESTING.md#intento-autorizado-de-lite-bench-corregido-6-de-diciembre-de-2026)
+El intento con envío único se detuvo durante la primera carga de búfer y antes de pedir una escritura en Flash. Un ACK de radio y una confirmación STM32 de `WRITE_FLASH` son comprobaciones distintas. Se conserva el programa como evidencia histórica y queda prohibido su uso físico. [Registro del intento](docs/lite/TESTING.md#intento-autorizado-de-lite-bench-corregido-6-de-diciembre-de-2026)
+
+## Programación oficial y mínima modificación
+
+Se adopta `cfloader` de Bitcraze sin modificaciones para la programación del proyecto. El alcance se limita a `stm32-fw`, con verificación de identidad, integridad, seguridad eléctrica y recuperación. El equipo dedica el desarrollo a Crazyflie Lite y limita la automatización a comprobaciones, autorización, ejecución controlada, verificación, diagnóstico y registro. Se conservan intactos el Crazyradio, nRF51 y bootloader. Un cargador propio es una excepción que requiere justificación técnica y aprobación explícita previa.
+
+La prohibición de reintentos externos se aplica aunque la versión oficial tenga retransmisiones internas. La auditoría registró hasta seis solicitudes CRTP de una misma escritura en cflib 0.1.31. Antes de programar queda por evaluar la compatibilidad con la exigencia de parada ante una confirmación perdida y, si el punto de control lo requiere, con la verificación en el mismo enlace o antes del primer reinicio. La evaluación debe usar herramientas oficiales y mantener todos los controles. [Política y procedimiento propuesto](docs/lite/HARDWARE_SAFETY.md#programación-y-recuperación)

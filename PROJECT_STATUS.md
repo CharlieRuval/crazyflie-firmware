@@ -154,3 +154,8 @@
 - El UID de aplicación coincidió con la referencia local. Se confirmaron autoprueba, EKF activo y supervisor desarmado en la primera imagen Lite Bench. La lectura en bootloader frío confirmó el hash anterior, la geometría y el destino STM32.
 - El Crazyradio dejó una carga de búfer sin confirmar y el intento terminó antes de solicitar escritura en Flash. No se ejecutaron los ensayos de `liteRes`. Los registros JSON y la transcripción se conservan localmente.
 - Equipo apagado y sin batería, motores aislados, Crazyradio desconectado y nodo con ACL ausente. Quedan pendientes revisar la comunicación de la ruta de carga y solicitar autorización nueva antes de programar o volver a intervenir físicamente. [Resultados](docs/lite/TESTING.md#intento-autorizado-de-lite-bench-corregido-6-de-diciembre-de-2026)
+
+## Política permanente de programación oficial
+
+- Se retira el cargador personalizado de los procedimientos físicos y se conservan intactos el código y los registros del intento. Se auditaron `cfloader` de `cfclient 2025.12.1` y `cflib 0.1.31`. Seis pruebas con transporte simulado comprobaron las retransmisiones de solicitudes de escritura y sus resultados.
+- Se propone sustituir el cargador por `cfloader` de Bitcraze, con verificaciones externas de identidad y SHA-256, una única invocación autorizada y ninguna recuperación automática. Quedan pendientes de evaluación las limitaciones de retransmisión, continuidad y verificación antes del reinicio si las exige el punto de control. [Política y propuesta](docs/lite/HARDWARE_SAFETY.md#programación-y-recuperación)

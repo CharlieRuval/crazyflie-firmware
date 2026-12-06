@@ -94,3 +94,7 @@
 
 - Confirmados el UID de aplicación, el estado desarmado y el hash de la primera imagen Lite Bench en el bootloader frío.
 - Detenido el intento por falta de confirmación de radio al cargar el primer búfer. La escritura y las ventanas de recursos quedaron sin ejecutar. Se conservaron los registros del ensayo. [Resultados](docs/lite/TESTING.md#intento-autorizado-de-lite-bench-corregido-6-de-diciembre-de-2026)
+
+## Política de programación con herramientas oficiales
+
+- Establecido `cfloader` de Bitcraze como primera opción de programación de `stm32-fw`. Auditadas las retransmisiones internas y retirada del uso físico la herramienta personalizada, que se conserva como evidencia. [Política y procedimiento propuesto](docs/lite/HARDWARE_SAFETY.md#programación-y-recuperación)

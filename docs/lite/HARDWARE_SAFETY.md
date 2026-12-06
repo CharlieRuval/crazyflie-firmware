@@ -23,7 +23,43 @@ En todo diagnóstico no actuante, mantén los **cuatro motores eléctricamente d
 
 ## Programación y recuperación
 
-Antes de cada escritura, confirma identidad inequívoca, compatibilidad exacta, SHA-256, alimentación estable y recuperación disponible. Presenta artefacto y destino exacto y exige autorización expresa para ese artefacto y destino. Las autorizaciones anteriores no se reutilizan. Para el banco STM32, limita el destino autorizado a `stm32-fw`. Programar nRF51, bootloader, option bytes, protección de memoria u otros componentes requiere autorización específica. Prohíbe borrados masivos y cambios de áreas reservadas. Ante fallo, detén la operación y evalúa antes de proponer reintento. La recuperación requiere su propia autorización. No automatices ciclos de escritura y recuperación. [Destinos de cfloader](https://www.bitcraze.io/documentation/repository/crazyflie-clients-python/master/functional-areas/cfloader/) · [Recuperación oficial](https://www.bitcraze.io/documentation/repository/crazyflie-clients-python/master/userguides/recovery-mode/)
+Usa herramientas oficiales de Bitcraze sin modificar, con `cfloader` como primera opción. El proyecto solo programa `stm32-fw`. Conserva los firmwares del Crazyradio, nRF51 y bootloader, además de option bytes, protecciones y áreas reservadas. Quedan prohibidos los borrados masivos. El código del proyecto puede verificar condiciones, recoger la autorización, invocar la herramienta oficial una sola vez, verificar el resultado, diagnosticar y documentar. Quedan fuera de esas funciones la implementación o sustitución del transporte de escritura y los cambios de lógica o ajustes internos de las herramientas oficiales. Cualquier cargador propio requiere justificación técnica excepcional y autorización expresa antes de desarrollar o utilizarlo.
+
+Antes de programar, confirma la identidad inequívoca, la compatibilidad exacta, el SHA-256, el destino, la estabilidad de alimentación y la disponibilidad e integridad de la imagen de recuperación. Presenta el comando, los componentes que afecta y las limitaciones de la versión oficial. La autorización se concede para un artefacto, destino y procedimiento concretos. Ante cualquier incompatibilidad, detén la operación y presenta el problema para evaluación. Ante fallo, conserva el registro, trata el estado de Flash como desconocido si pudo iniciarse una escritura y aplica el procedimiento de parada. Se prohíben los reintentos automáticos externos y las recuperaciones encadenadas. Una recuperación exige su propia autorización y las mismas comprobaciones. [Destinos de cfloader](https://www.bitcraze.io/documentation/repository/crazyflie-clients-python/master/functional-areas/cfloader/) · [Recuperación oficial](https://www.bitcraze.io/documentation/repository/crazyflie-clients-python/master/userguides/recovery-mode/)
+
+### Auditoría del último intento
+
+El programa histórico `flash_once.py` comprobaba los hashes, la geometría y el contenido anterior en el mismo enlace frío. Luego detenía el hilo de radio de cflib, sustituía temporalmente el objeto de enlace por uno síncrono, usaba la API de carga de búfer de cflib y construía por su cuenta `WRITE_FLASH`. Preveía rellenar la última página parcial con `0xFF`, ajustar ARC a cero durante la solicitud de escritura, sondear su respuesta y leer de vuelta antes del reinicio. El procedimiento oficial mantiene el transporte de cflib y delega en él la carga y escritura por tandas. Con la CLI, solicita el reinicio al terminar la programación y carece de una opción de lectura de vuelta SHA-256.
+
+El intento se detuvo durante `LOAD_BUFFER` en la primera tanda, antes de registrar o emitir una solicitud de escritura. El mensaje de error del enlace síncrono agrupaba la falta de respuesta del adaptador y un ACK de radio negativo, por lo que la causa no pudo aislarse. El cambio de ARC previsto para `WRITE_FLASH` no llegó a ejecutarse. Los nueve controles simulados previos cubrieron el envío único y sus límites, sin acreditar equivalencia con el transporte oficial en hardware. Se conserva sin editar `.cache/crazyflie-lite/corrected-validation/flash_once.py`, junto con `01-application.json`, `02-programming.json` y `02-programming.log`. Son registros históricos de uso técnico local. El cargador queda retirado de todo procedimiento físico. [Registro del intento](TESTING.md#intento-autorizado-de-lite-bench-corregido-6-de-diciembre-de-2026) · [Implementación oficial de programación](https://github.com/bitcraze/crazyflie-lib-python/blob/0.1.31/cflib/bootloader/__init__.py)
+
+### Retransmisiones de la versión revisada
+
+Se revisaron las versiones presentes en Pixi, `cfloader` de `cfclient 2025.12.1` y `cflib 0.1.31`. Una invocación de la CLI puede incluir retransmisiones en más de una capa.
+
+| Capa | Comportamiento verificado en las fuentes |
+|---|---|
+| Crazyradio | El driver configura ARC con valor predeterminado 3 en adaptadores compatibles. Se aplica al intercambio por radio. |
+| Hilo de radio de cflib | Conserva el paquete saliente cuando falta confirmación y vuelve a transmitirlo. El contador de 100 faltas consecutivas de ACK dispara un aviso si se configuró el callback y no actúa como límite de transmisión. |
+| Cargador STM32 de cflib | `Cloader.write_flash()` espera hasta 2,5 s por respuesta y vuelve a emitir `WRITE_FLASH` si no llega la respuesta esperada. El bucle permite hasta seis emisiones CRTP por tanda y marca fallo al agotar el contador, incluso si la sexta trae una respuesta válida. Un fallo explícito de escritura del STM32 devuelve error sin repetir la solicitud. El comando de protocolo `FLASH_STATUS` está documentado, pero este método no lo consulta antes de volver a emitir. |
+| Consultas y cambio de modo | `read_flash()` repite consultas de fragmentos con esperas de 1 s. El descubrimiento y el diálogo de reinicio también envían nuevas solicitudes si faltan respuestas. Estas operaciones se registran por separado de las solicitudes de escritura. |
+
+Se ejercitó `Cloader.write_flash()` sin hardware con un enlace simulado en seis casos. Confirmación inmediata y fallo explícito produjeron una emisión. Una respuesta ausente o ajena seguida de confirmación produjo dos. Seis respuestas ausentes y una confirmación recibida en el sexto envío dieron fallo tras seis emisiones. Estas pruebas cuentan solicitudes CRTP y no transmisiones de radio ni ciclos de borrado efectivos. La CLI de la versión revisada no expone un modo de escritura sin retransmisiones internas. Si el procedimiento exige detenerse en la primera confirmación interna perdida, esa versión de `cfloader` es incompatible con esa condición y el ensayo debe quedar pendiente de evaluación. [CLI oficial 2025.12.1](https://github.com/bitcraze/crazyflie-clients-python/blob/2025.12.1/src/cfloader/__init__.py) · [Cargador cflib 0.1.31](https://github.com/bitcraze/crazyflie-lib-python/blob/0.1.31/cflib/bootloader/cloader.py#L301) · [Driver de radio 0.1.31](https://github.com/bitcraze/crazyflie-lib-python/blob/0.1.31/cflib/crtp/radiodriver.py) · [Protocolo Bitcraze](https://github.com/bitcraze/crazyflie2-stm-bootloader#protocol)
+
+### Sustitución propuesta por cfloader
+
+1. **Antes de entrar al bootloader.** Fijar y revisar las versiones oficiales. Verificar el binario bruto `.bin` y su SHA-256, y comprobar la integridad de la recuperación. Confirmar individualmente las condiciones de la lista eléctrica y física. Comparar el UID STM32 de aplicación con la referencia local, comprobar modelo y revisión, supervisor desarmado y, si está disponible, estado de batería.
+2. **Identidad y contenido antes de escribir.** Confirmar la transición manual al bootloader frío en la misma unidad, con custodia continua, motores aislados y un solo Crazyflie en bootloader al alcance. Comprobar protocolo de familia, destino STM32, geometría, página de inicio y hash de los bytes de la imagen instalada con una lectura de `Cloader.read_flash()` de Bitcraze. `cfloader --cold-boot info` puede mostrar la geometría. El campo heredado `cpuId` queda excluido como prueba de identidad. La CLI abre un enlace nuevo y el descubrimiento en frío toma el primer resultado. Si esto impide acreditar que la verificación y la escritura apuntan a la misma unidad, detener la operación.
+3. **Escritura oficial.** Solo tras la autorización específica y las comprobaciones, se propone una única invocación de `cfloader` en frío con el binario bruto y el destino explícito `stm32-fw`. Registrar comando, versiones, salida y código de retorno. Mantener el aislamiento durante el reinicio automático. Dado que la CLI no interpone una comprobación del proyecto en su enlace de escritura, si se exige verificar identidad o contenido en esa misma conexión, la CLI sola no satisface la condición. Se podrá evaluar por separado el uso controlado de la API pública oficial `Bootloader.flash()` en una conexión ya verificada, sin modificarla y sujeto a sus mismas retransmisiones.
+4. **Comprobaciones posteriores.** Verificar UID de aplicación, arranque, autopruebas, EKF y supervisor. Tras una nueva transición a bootloader bajo confirmación humana, usar `Cloader.read_flash()` en modo exclusivamente lector y comparar los bytes del tamaño exacto del artefacto y su SHA-256. El código de salida de la CLI no acredita esta comprobación y el reinicio automático impide hacerla antes del primer arranque con la CLI. Si el procedimiento requiere lectura antes del reinicio o si alguna comprobación posterior falla, detener y presentar el problema. No relanzar la programación ni restaurar automáticamente.
+
+Ejemplo propuesto para un futuro punto de control, sujeto a evaluación y autorización específica.
+
+```bash
+.pixi/envs/default/bin/cfloader --cold-boot flash <binario-cf2-autorizado.bin> stm32-fw
+```
+
+La auditoría y la propuesta no constituyen una autorización de programación, de recuperación ni de intervención física.
 
 ## Parada, control humano y evidencia
 
@@ -41,7 +77,7 @@ La revisión obligatoria registra componentes y revisiones afectados, cambios de
 - [ ] Procedimiento, riesgos, medidas, criterio de parada y responsable definidos. Confirmaciones humanas para cada intervención.
 - [ ] Equipo sin todas las fuentes antes de manipular. Superficie y ESD apropiadas. Batería inspeccionada y conectores, polaridad y compatibilidad verificados.
 - [ ] Fuentes, retorno y conflictos revisados. Cuatro hélices retiradas y cuatro motores aislados si el ensayo es no actuante. Inhibición del perfil verificada.
-- [ ] Si aplica programación, comprobar objetivo, artefacto, hash, destino, estabilidad de alimentación y recuperación. Obtener autorización específica antes de escribir.
+- [ ] Si aplica programación, comprobar objetivo, artefacto, hash, destino, estabilidad de alimentación y recuperación. Registrar la versión oficial, sus retransmisiones internas y la continuidad entre verificación y escritura. Obtener autorización específica antes de escribir.
 - [ ] Registrar condiciones iniciales y evidencias. Una comprobación obligatoria pendiente detiene la operación afectada.
 
 **Después**
@@ -49,6 +85,7 @@ La revisión obligatoria registra componentes y revisiones afectados, cambios de
 - [ ] Cerrar diagnósticos y enlaces si hacerlo es seguro. Registrar si se confirmó el borrado del bloque temporal.
 - [ ] Solicitar y confirmar apagado, desconexión de fuentes y, cuando corresponda, del Crazyradio. Mantener el aislamiento de motores. Ante peligro, priorizar la seguridad personal.
 - [ ] Registrar observaciones, anomalías y comprobaciones pendientes, distinguiendo lo observado de lo inferido. Conservar datos originales localmente.
+- [ ] Si se programó, registrar salida de la herramienta y verificación independiente de los bytes y del SHA-256 leído. Si la escritura fue posible y no se pudo verificar, registrar el estado de Flash como desconocido.
 - [ ] Mantener bloqueado el reencendido tras anomalías hasta investigar y obtener autorización expresa. No reconectar motores ni restaurar firmware por iniciativa propia.
 
 ## Auditoría documental y estática del 6 de diciembre de 2026

@@ -158,3 +158,9 @@ El campo heredado de GET_INFO 0x10 no acredita identidad. La parada previa sigue
 ## Parada del intento de programación del 6 de diciembre
 
 Se confirmó la continuidad de la unidad Rev.B1 desde la lectura del UID de aplicación hasta el bootloader frío. El hash del contenido anterior coincidió en ese enlace. Se mantuvieron el aislamiento de M1–M4 y la retirada de hélices. La falta de confirmación de radio durante la carga del búfer detuvo la operación antes de solicitar una escritura de Flash. Se cerró el enlace y se confirmó la desconexión de la batería y del Crazyradio. El supervisor desarmado, las autopruebas y el EKF se comprobaron en la imagen anterior, antes de entrar al bootloader. Las verificaciones físicas del candidato corregido quedan pendientes. [Registro del intento](TESTING.md#intento-autorizado-de-lite-bench-corregido-6-de-diciembre-de-2026)
+
+## Uso de herramientas oficiales de programación
+
+La programación de `stm32-fw` y la recuperación emplean herramientas oficiales de Bitcraze sin modificaciones, conforme al procedimiento eléctrico y físico vigente. El cargador personalizado del último intento queda archivado como evidencia y fuera de los procedimientos físicos. Las barreras del firmware de banco y el aislamiento de los motores se mantienen en el arranque automático que puede seguir a `cfloader`. Una confirmación de radio, una respuesta de escritura del STM32, la coincidencia del SHA-256 leído y un arranque desarmado son comprobaciones distintas.
+
+Se prohíbe ejecutar otra invocación o una recuperación automáticamente. Si la versión oficial no permite satisfacer una comprobación de identidad, integridad, retransmisión o seguridad eléctrica, se detiene el procedimiento para evaluación. Cualquier excepción para desarrollar o utilizar un cargador propio requiere justificación técnica y autorización expresa. [Política, auditoría y sustitución propuesta](HARDWARE_SAFETY.md#programación-y-recuperación)

@@ -76,10 +76,17 @@
 - Usa LiPo y carga compatibles, inspecciona la batería y supervisa ensayos de carga o descarga. Conserva protecciones. Toda modificación de carga, umbrales o tensión/corriente requiere fundamento y autorización expresa.
 - Revisa GPIO, niveles, multiplexación, pull-ups, pull-downs, PWM, DMA, buses, reguladores, drivers y decks durante arranque y fallo. Documenta límites y evidencia de revisión antes de aprobar cambios con impacto en hardware. Una prueba de software no garantiza seguridad eléctrica.
 - Mantén los cuatro motores aislados y las cuatro hélices retiradas durante pruebas no actuantes, programación y recuperación del banco. Conserva la inhibición de `lite-bench`. La reconexión, las pruebas actuantes y las modificaciones físicas requieren la autorización específica que corresponda.
-- Para cada artefacto de flasheo verifica objetivo, compatibilidad, SHA-256, alimentación, recuperación y destino. Exige autorización expresa nueva. No programes otros componentes sin autorización específica ni realices borrados masivos, cambios de áreas reservadas o ciclos automáticos de flasheo y recuperación.
+- Para cada artefacto de flasheo verifica objetivo, compatibilidad, SHA-256, alimentación, recuperación y destino. Exige autorización expresa nueva. Limita la programación del proyecto a `stm32-fw`. Prohíbe borrados masivos y cambios de áreas reservadas.
 - Aplica medidas ESD y manipulación segura. No fuerces conectores. No pidas mediciones directas ni modificaciones físicas sin procedimiento seguro y autorización aplicable. Confirma los medios y experiencia del usuario.
 - Explica acción, motivo, riesgos y precauciones antes de cada intervención física. Solicita confirmación y espera. Ante anomalía o petición de parada, detén el ensayo. No reenergices tras una anomalía hasta investigar y obtener autorización expresa.
 - Completa y registra la lista obligatoria previa y posterior de la política. Diferencia auditoría de código, pruebas simuladas, compilación y mediciones.
+
+### Herramientas de programación
+
+- Usa las herramientas oficiales de Bitcraze para programar y recuperar el Crazyflie. Prioriza `cfloader` sin modificaciones. Un cargador propio solo puede desarrollarse o utilizarse con justificación técnica excepcional y autorización expresa del usuario.
+- Limita las herramientas propias a comprobaciones previas, gestión de autorizaciones, ejecución controlada de herramientas oficiales, comprobaciones posteriores, diagnóstico y documentación. Usa las interfaces oficiales sin cambiar la lógica de `cfloader`, `cflib` ni del bootloader. Conserva el firmware del Crazyradio, nRF51 y bootloader. Aplica la mínima modificación de componentes oficiales.
+- Documenta las retransmisiones internas de la versión oficial que se vaya a usar. Ejecuta una sola invocación por autorización. No añadas reintentos automáticos externos ni recuperaciones encadenadas. Si una limitación oficial impide cumplir una comprobación o regla de seguridad, detente y presenta el problema para evaluación.
+- Conserva el cargador personalizado del último intento y sus registros como evidencia histórica local. Su ejecución sobre hardware queda prohibida. Aplica el [procedimiento y la auditoría](docs/lite/HARDWARE_SAFETY.md#programación-y-recuperación).
 
 ## Documentación y continuidad
 
