@@ -133,3 +133,8 @@
 - Evaluar las exclusiones candidatas y medir dinámicamente CPU, heap, pilas y colas antes de redimensionar reservas, con autorización previa para cualquier ensayo físico.
 - Aprobar el contrato de sesión, secuencia y latencia, las tolerancias de alineación y deriva de rumbo, y los umbrales de validez y recuperación del EKF antes de integrar una ruta de mando.
 - Confirmar el perfil de hélices del Crazyflie 2.1 antes de planificar pruebas físicas.
+
+## Política permanente de seguridad del hardware
+
+- Incorporadas reglas obligatorias de identificación, alimentación, LiPo, GPIO, motores, flasheo, ESD, autorizaciones y parada, con comprobaciones previas y posteriores.
+- Auditoría documental y de código completada sin intervención física. Quedan pendientes acreditar la revisión de la unidad y validar eléctricamente los estados relevantes con un procedimiento aprobado. El bloqueo del UID se conserva. [Política y auditoría](docs/lite/HARDWARE_SAFETY.md)

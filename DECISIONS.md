@@ -93,3 +93,7 @@ Se conservan los handles de creación del estabilizador y Kalman durante todo el
 ## Discrepancia de identidad en bootloader
 
 El cotejo exacto con el UID del ensayo anterior bloqueó la escritura del candidato corregido. La coincidencia de protocolo y geometría no basta para continuar. Queda pendiente confirmar inequívocamente la identidad del STM32 antes de retomar el procedimiento, sin sustituir el UID esperado por el observado sin aclarar la discrepancia. [Punto de control](docs/lite/TESTING.md)
+
+## Seguridad eléctrica, electrónica y física permanente
+
+La política de hardware y las listas previas y posteriores se aplican a cada sesión, unidad y revisión. Se exige trazabilidad de la revisión física, fuentes oficiales, límites, riesgos y evidencias. La inhibición por software complementa el aislamiento físico. Las intervenciones y cada artefacto de flasheo requieren sus propias confirmaciones y autorizaciones. [Política y auditoría](docs/lite/HARDWARE_SAFETY.md)

@@ -146,3 +146,7 @@ La imagen instalada es la de la primera prueba y sigue apagada. La nueva imagen,
 ## Intento de validación del candidato corregido
 
 La comprobación de UID del STM32 bloqueó el flasheo antes de escribir. Se mantuvo la comparación exacta con el UID anterior. El usuario confirmó el apagado y el aislamiento de los motores. El cargador cerró el enlace, el Crazyradio se desconectó y su ACL temporal desapareció. No se repitió la identificación tras la anomalía ni se restauró firmware. [Registro del punto de control](TESTING.md)
+
+## Política permanente de hardware
+
+La [política eléctrica, electrónica y física](HARDWARE_SAFETY.md) es obligatoria y complementa las barreras del firmware y el procedimiento de banco. Sustituye el carácter opcional de las precauciones anteriores. Para diagnósticos no actuantes son obligatorios los cuatro motores aislados y las cuatro hélices retiradas. Se requieren las listas de comprobación previa y posterior, revisión de la placa y revisiones de seguridad de cambios que afecten al hardware. El bloqueo previo a la programación sigue vigente.

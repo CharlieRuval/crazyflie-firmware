@@ -68,6 +68,19 @@
 - Prioriza las pruebas sin hélices y sin vuelo.
 - No desactives protecciones de seguridad sin autorización expresa.
 
+### Política eléctrica y física obligatoria
+
+- La protección de personas y hardware prevalece sobre la autonomía, funcionalidad, plazos y optimización. Aplica [HARDWARE_SAFETY.md](docs/lite/HARDWARE_SAFETY.md) en todas las sesiones, equipos y versiones, junto con las restricciones existentes.
+- Identifica unidad, modelo Crazyflie 2.1 con escobillas y revisión física. Usa el esquema oficial aplicable y fichas de fabricante. No extrapoles límites de otros modelos ni inventes límites. Si faltan datos o la identidad es dudosa, detente.
+- Antes de manipular hardware, verifica ausencia de batería, USB, fuentes externas y retornos. Revisa polaridad, orientación, compatibilidad y conflictos de alimentación. Prohíbe conexiones improvisadas y manipulación bajo tensión.
+- Usa LiPo y carga compatibles, inspecciona la batería y supervisa ensayos de carga o descarga. Conserva protecciones. Toda modificación de carga, umbrales o tensión/corriente requiere fundamento y autorización expresa.
+- Revisa GPIO, niveles, multiplexación, pull-ups, pull-downs, PWM, DMA, buses, reguladores, drivers y decks durante arranque y fallo. Documenta límites y evidencia de revisión antes de aprobar cambios con impacto en hardware. Una prueba de software no garantiza seguridad eléctrica.
+- Mantén los cuatro motores aislados y las cuatro hélices retiradas durante pruebas no actuantes, programación y recuperación del banco. Conserva la inhibición de `lite-bench`. La reconexión, las pruebas actuantes y las modificaciones físicas requieren la autorización específica que corresponda.
+- Para cada artefacto de flasheo verifica objetivo, compatibilidad, SHA-256, alimentación, recuperación y destino. Exige autorización expresa nueva. No programes otros componentes sin autorización específica ni realices borrados masivos, cambios de áreas reservadas o ciclos automáticos de flasheo y recuperación.
+- Aplica medidas ESD y manipulación segura. No fuerces conectores. No pidas mediciones directas ni modificaciones físicas sin procedimiento seguro y autorización aplicable. Confirma los medios y experiencia del usuario.
+- Explica acción, motivo, riesgos y precauciones antes de cada intervención física. Solicita confirmación y espera. Ante anomalía o petición de parada, detén el ensayo. No reenergices tras una anomalía hasta investigar y obtener autorización expresa.
+- Completa y registra la lista obligatoria previa y posterior de la política. Diferencia auditoría de código, pruebas simuladas, compilación y mediciones.
+
 ## Documentación y continuidad
 
 - Actualiza `PROJECT_STATUS.md` al finalizar cada tarea relevante.
