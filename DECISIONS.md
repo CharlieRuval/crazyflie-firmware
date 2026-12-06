@@ -105,3 +105,7 @@ Se propone usar los parámetros de solo lectura `cpu.id0/id1/id2`, vinculados a 
 ## Referencia local de identidad de la unidad Rev.B1
 
 Se acepta como referencia de esta unidad el UID de aplicación verificado en dos conexiones. Su valor completo queda fuera de Git. La continuidad física al bootloader y el hash de contenido son controles complementarios. Se conserva el registro de los valores heredados discrepantes y se exige una nueva aprobación antes de programar. [Registro](docs/lite/STM32_IDENTITY.md)
+
+## Confirmación de escritura en el banco
+
+Se mantiene la parada del intento ante cualquier carga de búfer o escritura sin confirmar. Un ACK de radio y una confirmación STM32 de `WRITE_FLASH` son comprobaciones distintas. cflib puede volver a emitir la escritura ante una respuesta ausente. La ruta de envío único se verificó con transporte simulado y queda pendiente validar su compatibilidad con el Crazyradio 2.0. El primer fallo físico ocurrió antes de pedir la primera escritura. Se conservan los registros y se revisará el transporte en software antes de plantear otra intervención. [Registro del intento](docs/lite/TESTING.md#intento-autorizado-de-lite-bench-corregido-6-de-diciembre-de-2026)

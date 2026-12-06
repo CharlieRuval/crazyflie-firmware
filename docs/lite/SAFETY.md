@@ -154,3 +154,7 @@ La [política eléctrica, electrónica y física](HARDWARE_SAFETY.md) es obligat
 ## Comprobación fiable de identidad STM32
 
 El campo heredado de GET_INFO 0x10 no acredita identidad. La parada previa sigue vigente hasta vincular inequívocamente la unidad física con los parámetros UID de aplicación y los controles de compatibilidad. La lectura de Flash solo acredita contenido. Las intervenciones físicas y una eventual programación conservan autorizaciones separadas. [Auditoría de identidad](STM32_IDENTITY.md)
+
+## Parada del intento de programación del 6 de diciembre
+
+Se confirmó la continuidad de la unidad Rev.B1 desde la lectura del UID de aplicación hasta el bootloader frío. El hash del contenido anterior coincidió en ese enlace. Se mantuvieron el aislamiento de M1–M4 y la retirada de hélices. La falta de confirmación de radio durante la carga del búfer detuvo la operación antes de solicitar una escritura de Flash. Se cerró el enlace y se confirmó la desconexión de la batería y del Crazyradio. El supervisor desarmado, las autopruebas y el EKF se comprobaron en la imagen anterior, antes de entrar al bootloader. Las verificaciones físicas del candidato corregido quedan pendientes. [Registro del intento](TESTING.md#intento-autorizado-de-lite-bench-corregido-6-de-diciembre-de-2026)

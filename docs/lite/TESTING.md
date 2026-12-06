@@ -301,3 +301,21 @@ Se reprodujeron ambas cadenas GET_INFO con cflib 0.1.31 y tramas sintéticas. La
 ## Identificación física de solo lectura del 6 de diciembre de 2026
 
 Tres lecturas del UID STM32 concordaron, incluida una tras reconexión. Las consultas de aplicación mostraron supervisor desarmado, autopruebas aprobadas y EKF activo. Se verificó por lectura el SHA-256 de los 178 528 bytes de la primera imagen Lite Bench. No se escribieron parámetros, no se programó firmware ni se ejecutaron las ventanas de recursos. Se cerraron los tres enlaces, el equipo quedó apagado y sin batería y se verificó la desaparición del nodo USB con la ACL temporal. [Condiciones, evidencia y registros](STM32_IDENTITY.md)
+
+## Intento autorizado de Lite Bench corregido, 6 de diciembre de 2026
+
+Se verificaron los hashes del artefacto `c05441f9` de 178 304 B y de la recuperación oficial `2026.08`. En la aplicación del Crazyflie 2.1 Rev.B1 coincidió el UID completo con la referencia local. CRTP devolvió protocolo 13 y etiqueta `NA`, el supervisor informó `0x0400` y se confirmaron la autoprueba y el EKF. En 50 tramas de batería, `pm.state=0` y `pm.vbat` estuvo entre 4,117 y 4,123 V. El bloque temporal se borró correctamente.
+
+Se mantuvo la custodia de la unidad durante la transición al bootloader frío. En el enlace de programación se verificaron el destino STM32 `0xFF`, el protocolo CF2 `0x10`, las 1 024 páginas de 1 024 B, la página inicial 16 y las 10 páginas de búfer. La lectura de los 178 528 B previos devolvió SHA-256 `067eed786090234021d85986c54b10e3e32bfde22173bd805f7b82d91745e086`, que corresponde a la primera imagen Lite Bench.
+
+La herramienta local empleó el cargador de cflib 0.1.31 para leer Flash y una ruta de escritura de envío único, ya que el método estándar puede reenviar `WRITE_FLASH` si falta su respuesta. Nueve controles con transporte simulado comprobaron el envío único, la parada por confirmación ausente o negativa y los límites de páginas. En hardware faltó una confirmación del Crazyradio durante `LOAD_BUFFER` en la primera tanda. Se cerró el enlace antes de emitir `WRITE_FLASH`. El registro conserva cero páginas confirmadas y ninguna solicitud de escritura. El mensaje de error del controlador no distingue la causa del fallo; la ruta de envío único queda sin validar físicamente. [Protocolo del bootloader de Bitcraze](https://github.com/bitcraze/crazyflie2-stm-bootloader#protocol)
+
+| Comprobación | Resultado |
+|---|---|
+| UID de aplicación, hardware, supervisión y batería | Verificados antes de entrar al bootloader |
+| Geometría y contenido anterior de Flash | Verificados en el enlace de bootloader |
+| Carga del primer búfer temporal | Detenida por falta de confirmación |
+| Programación y lectura de vuelta del candidato | No ejecutadas |
+| Arranque del candidato, ecos y ventanas de 5, 15 y 60 s de `liteRes` | No ejecutados |
+
+El directorio local ignorado `.cache/crazyflie-lite/corrected-validation/` conserva `01-application.json` con las 50 muestras originales, `02-programming.json` con las comprobaciones y la parada, `02-programming.log` y el script del intento. El UID completo sigue en el registro local de identidad. La desconexión de la batería y del Crazyradio se confirmó individualmente y Ubuntu verificó la ausencia del nodo USB con la ACL. Cualquier ensayo posterior requiere revisar la comunicación y obtener autorización específica.

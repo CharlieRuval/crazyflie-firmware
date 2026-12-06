@@ -89,3 +89,8 @@
 
 - El cotejo del UID STM32 impidió escribir el candidato corregido. Se conservaron los registros y se cerró el banco físico.
 - Preparadas la ventana opcional de 60 s y la interpretación del centinela de pila en el cliente de lectura.
+
+## Intento autorizado de Lite Bench corregido
+
+- Confirmados el UID de aplicación, el estado desarmado y el hash de la primera imagen Lite Bench en el bootloader frío.
+- Detenido el intento por falta de confirmación de radio al cargar el primer búfer. La escritura y las ventanas de recursos quedaron sin ejecutar. Se conservaron los registros del ensayo. [Resultados](docs/lite/TESTING.md#intento-autorizado-de-lite-bench-corregido-6-de-diciembre-de-2026)

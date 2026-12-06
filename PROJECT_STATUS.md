@@ -148,3 +148,9 @@
 
 - Confirmada PCB Rev.B1 con deck de captura pasivo. Establecida referencia local de UID de aplicación estable en tres lecturas, incluida una reconexión. El hash leído de Flash corresponde a la primera imagen Lite Bench.
 - Sesión cerrada sin escritura. Equipo apagado, sin batería, motores aislados y radio desconectada. La programación del candidato corregido y las ventanas de recursos siguen pendientes de autorización expresa nueva. [Resultados](docs/lite/STM32_IDENTITY.md)
+
+## Intento autorizado del candidato corregido
+
+- El UID de aplicación coincidió con la referencia local. Se confirmaron autoprueba, EKF activo y supervisor desarmado en la primera imagen Lite Bench. La lectura en bootloader frío confirmó el hash anterior, la geometría y el destino STM32.
+- El Crazyradio dejó una carga de búfer sin confirmar y el intento terminó antes de solicitar escritura en Flash. No se ejecutaron los ensayos de `liteRes`. Los registros JSON y la transcripción se conservan localmente.
+- Equipo apagado y sin batería, motores aislados, Crazyradio desconectado y nodo con ACL ausente. Quedan pendientes revisar la comunicación de la ruta de carga y solicitar autorización nueva antes de programar o volver a intervenir físicamente. [Resultados](docs/lite/TESTING.md#intento-autorizado-de-lite-bench-corregido-6-de-diciembre-de-2026)
