@@ -97,3 +97,7 @@ El cotejo exacto con el UID del ensayo anterior bloqueó la escritura del candid
 ## Seguridad eléctrica, electrónica y física permanente
 
 La política de hardware y las listas previas y posteriores se aplican a cada sesión, unidad y revisión. Se exige trazabilidad de la revisión física, fuentes oficiales, límites, riesgos y evidencias. La inhibición por software complementa el aislamiento físico. Las intervenciones y cada artefacto de flasheo requieren sus propias confirmaciones y autorizaciones. [Política y auditoría](docs/lite/HARDWARE_SAFETY.md)
+
+## Fuente de identidad STM32
+
+Se propone usar los parámetros de solo lectura `cpu.id0/id1/id2`, vinculados a la unidad física, y mantener por separado los controles de modelo, geometría, destino y hash. La investigación de GET_INFO no sustituye el control previo de identidad ni autoriza escritura o acceso físico. [Evidencia y procedimiento](docs/lite/STM32_IDENTITY.md)

@@ -117,3 +117,34 @@ class DiagnosticProtocolTest(unittest.TestCase):
         stream["samples"][1]["firmware_tick_ms"] += 1000
         with self.assertRaisesRegex(RuntimeError, "Salto de reloj"):
             summarize_resources(stream)
+
+    def test_uid_uses_read_only_words_in_address_order(self):
+        entries = [("cpu.id2", 7, 0x6A), ("cpu.id0", 5, 0x6A), ("cpu.id1", 6, 0x6A)]
+        with patch.object(self.diagnostic, "toc_entries", return_value=entries), \
+                patch.object(self.diagnostic, "request") as request:
+            request.side_effect = [
+                b"\x05\0\0\x01\x02\x03\x04", b"\x06\0\0\x05\x06\x07\x08",
+                b"\x07\0\0\x09\x0a\x0b\x0c",
+            ]
+            self.assertEqual(self.diagnostic.read_stm32_uid(), bytes(range(1, 13)))
+            self.assertEqual(request.call_args_list, [
+                unittest.mock.call(2, 1, bytes([index, 0]), bytes([index, 0, 0]))
+                for index in (5, 6, 7)
+            ])
+
+    def test_uid_rejects_incomplete_ambiguous_or_writable_toc(self):
+        correct = [("cpu.id0", 5, 0x6A), ("cpu.id1", 6, 0x6A), ("cpu.id2", 7, 0x6A)]
+        for entries in (correct[:2], correct + correct[:1],
+                        correct[:2] + [("cpu.id2", 7, 0x2A)],
+                        correct[:2] + [("cpu.id2", 6, 0x6A)]):
+            with self.subTest(entries=entries), patch.object(self.diagnostic, "toc_entries", return_value=entries), \
+                    patch.object(self.diagnostic, "request") as request:
+                self.assertIsNone(self.diagnostic.read_stm32_uid())
+                request.assert_not_called()
+
+    def test_uid_rejects_short_reply_and_erased_values(self):
+        entries = [(f"cpu.id{index}", index, 0x6A) for index in range(3)]
+        for payload in (None, b"\0" * 6, b"\0" * 7, b"\0" * 3 + b"\xff" * 4):
+            with self.subTest(payload=payload), patch.object(self.diagnostic, "toc_entries", return_value=entries), \
+                    patch.object(self.diagnostic, "request", return_value=payload):
+                self.assertIsNone(self.diagnostic.read_stm32_uid())

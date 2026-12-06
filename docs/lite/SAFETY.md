@@ -150,3 +150,7 @@ La comprobación de UID del STM32 bloqueó el flasheo antes de escribir. Se mant
 ## Política permanente de hardware
 
 La [política eléctrica, electrónica y física](HARDWARE_SAFETY.md) es obligatoria y complementa las barreras del firmware y el procedimiento de banco. Sustituye el carácter opcional de las precauciones anteriores. Para diagnósticos no actuantes son obligatorios los cuatro motores aislados y las cuatro hélices retiradas. Se requieren las listas de comprobación previa y posterior, revisión de la placa y revisiones de seguridad de cambios que afecten al hardware. El bloqueo previo a la programación sigue vigente.
+
+## Comprobación fiable de identidad STM32
+
+El campo heredado de GET_INFO 0x10 no acredita identidad. La parada previa sigue vigente hasta vincular inequívocamente la unidad física con los parámetros UID de aplicación y los controles de compatibilidad. La lectura de Flash solo acredita contenido. Las intervenciones físicas y una eventual programación conservan autorizaciones separadas. [Auditoría de identidad](STM32_IDENTITY.md)

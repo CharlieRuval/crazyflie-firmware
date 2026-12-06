@@ -293,3 +293,7 @@ Se verificó el SHA-256 autorizado del candidato `c05441f9` y la disponibilidad 
 No se ejecutaron escritura, lectura de vuelta ni ventanas de diagnóstico. Los UID completos se conservan en el JSON local `.cache/crazyflie-lite/lite-bench-corrected-preflash-2026-12-05.json` y se mantiene el registro de la comprobación en `.cache/crazyflie-lite/lite-bench-corrected-flash-2026-12-05.log`. Se confirmó apagado, desconexión de la batería y retirada del Crazyradio. Desapareció el nodo USB con la ACL temporal.
 
 El cliente de diagnóstico prepara las ventanas de 5 y 15 s y admite `--extended` para añadir 60 s de recursos a 1 Hz solo si las anteriores pasan. Comprueba los intervalos entre tramas, la relación entre reloj e inactividad, el borrado del bloque y vuelve a consultar supervisor y autoprueba. Los valores brutos se conservan en JSON. En el resumen de pilas, `UINT32_MAX` se representa como `null`. La prueba de software cubre el centinela, el cruce del contador de log de 24 bits y el rechazo de un salto de muestra. Estas verificaciones de anfitrión no validan la adquisición física del candidato.
+
+## Auditoría de identidad STM32 sin hardware
+
+Se reprodujeron ambas cadenas GET_INFO con cflib 0.1.31 y tramas sintéticas. Las pruebas del lector de aplicación cubren orden de bytes y palabras, metadatos de solo lectura, TOC incompleto o ambiguo, respuesta incompleta y patrones de ausencia. Quedan pendientes el UID de aplicación de la unidad y una nueva lectura de Flash, ambas con autorización específica de diagnóstico físico. [Auditoría](STM32_IDENTITY.md)

@@ -138,3 +138,8 @@
 
 - Incorporadas reglas obligatorias de identificación, alimentación, LiPo, GPIO, motores, flasheo, ESD, autorizaciones y parada, con comprobaciones previas y posteriores.
 - Auditoría documental y de código completada sin intervención física. Quedan pendientes acreditar la revisión de la unidad y validar eléctricamente los estados relevantes con un procedimiento aprobado. El bloqueo del UID se conserva. [Política y auditoría](docs/lite/HARDWARE_SAFETY.md)
+
+## Investigación de identidad STM32
+
+- El código oficial de GET_INFO 0x10 deja el campo heredado sin rellenar con el UID. La discrepancia no prueba un cambio de unidad. Se preparó un lector de parámetros UID de aplicación y se validó con transporte simulado.
+- El procedimiento sigue bloqueado hasta verificar la unidad física, obtener autorización de lectura y vincular el UID de aplicación con el objetivo. [Auditoría](docs/lite/STM32_IDENTITY.md)

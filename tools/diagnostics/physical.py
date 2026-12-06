@@ -108,6 +108,27 @@ class Diagnostics:
                 return reply[3] if reply and len(reply) == 4 else None
         return None
 
+    def read_stm32_uid(self):
+        """Read the three documented, read-only application UID words."""
+        names = ("cpu.id0", "cpu.id1", "cpu.id2")
+        entries = {}
+        for name, index, kind in self.toc_entries(2):
+            if name in names:
+                if name in entries or kind & 0x4F != 0x4A:
+                    return None
+                entries[name] = index
+        if entries.keys() != set(names) or len(set(entries.values())) != len(names):
+            return None
+        words = []
+        for name in names:
+            key = struct.pack("<H", entries[name])
+            reply = self.request(2, 1, key, key + b"\0")
+            if reply is None or len(reply) != 7:
+                return None
+            words.append(reply[3:])
+        uid = b"".join(words)
+        return uid if uid not in (bytes(12), b"\xff" * 12) else None
+
     def read_estimator(self):
         return self.read_byte_parameter("stabilizer.estimator", 0x08)
 
