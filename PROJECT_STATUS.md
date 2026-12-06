@@ -143,3 +143,8 @@
 
 - El código oficial de GET_INFO 0x10 deja el campo heredado sin rellenar con el UID. La discrepancia no prueba un cambio de unidad. Se preparó un lector de parámetros UID de aplicación y se validó con transporte simulado.
 - El procedimiento sigue bloqueado hasta verificar la unidad física, obtener autorización de lectura y vincular el UID de aplicación con el objetivo. [Auditoría](docs/lite/STM32_IDENTITY.md)
+
+## Identidad de unidad acreditada en lectura
+
+- Confirmada PCB Rev.B1 con deck de captura pasivo. Establecida referencia local de UID de aplicación estable en tres lecturas, incluida una reconexión. El hash leído de Flash corresponde a la primera imagen Lite Bench.
+- Sesión cerrada sin escritura. Equipo apagado, sin batería, motores aislados y radio desconectada. La programación del candidato corregido y las ventanas de recursos siguen pendientes de autorización expresa nueva. [Resultados](docs/lite/STM32_IDENTITY.md)

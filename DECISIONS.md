@@ -101,3 +101,7 @@ La política de hardware y las listas previas y posteriores se aplican a cada se
 ## Fuente de identidad STM32
 
 Se propone usar los parámetros de solo lectura `cpu.id0/id1/id2`, vinculados a la unidad física, y mantener por separado los controles de modelo, geometría, destino y hash. La investigación de GET_INFO no sustituye el control previo de identidad ni autoriza escritura o acceso físico. [Evidencia y procedimiento](docs/lite/STM32_IDENTITY.md)
+
+## Referencia local de identidad de la unidad Rev.B1
+
+Se acepta como referencia de esta unidad el UID de aplicación verificado en dos conexiones. Su valor completo queda fuera de Git. La continuidad física al bootloader y el hash de contenido son controles complementarios. Se conserva el registro de los valores heredados discrepantes y se exige una nueva aprobación antes de programar. [Registro](docs/lite/STM32_IDENTITY.md)

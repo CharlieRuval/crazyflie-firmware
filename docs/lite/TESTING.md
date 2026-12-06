@@ -297,3 +297,7 @@ El cliente de diagnóstico prepara las ventanas de 5 y 15 s y admite `--extended
 ## Auditoría de identidad STM32 sin hardware
 
 Se reprodujeron ambas cadenas GET_INFO con cflib 0.1.31 y tramas sintéticas. Las pruebas del lector de aplicación cubren orden de bytes y palabras, metadatos de solo lectura, TOC incompleto o ambiguo, respuesta incompleta y patrones de ausencia. Quedan pendientes el UID de aplicación de la unidad y una nueva lectura de Flash, ambas con autorización específica de diagnóstico físico. [Auditoría](STM32_IDENTITY.md)
+
+## Identificación física de solo lectura del 6 de diciembre de 2026
+
+Tres lecturas del UID STM32 concordaron, incluida una tras reconexión. Las consultas de aplicación mostraron supervisor desarmado, autopruebas aprobadas y EKF activo. Se verificó por lectura el SHA-256 de los 178 528 bytes de la primera imagen Lite Bench. No se escribieron parámetros, no se programó firmware ni se ejecutaron las ventanas de recursos. Se cerraron los tres enlaces, el equipo quedó apagado y sin batería y se verificó la desaparición del nodo USB con la ACL temporal. [Condiciones, evidencia y registros](STM32_IDENTITY.md)
