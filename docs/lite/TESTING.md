@@ -189,6 +189,15 @@ python3 -B test_firmware.py --suite physical --radio-uri "$URI_CONFIRMADA" \
 
 El informe registra la URI confirmada, identidad y versión devueltas por el firmware, versión de cflib, cierre del enlace, errores, 30 ecos con tamaño fijo y una ventana de telemetría de 5 s nominalmente a 10 Hz. Se guarda cada RTT válido, mediana, percentil 95 por rango más próximo y desviación típica poblacional. El contador de ecos sin respuesta dentro del plazo es pérdida observada de transacciones y no distingue radio, USB, sistema operativo ni tareas del firmware. La frecuencia recibida es el número de tramas válidas dividido por la duración observada. Se conservan el timestamp de firmware de 24 bits y el tiempo monotónico relativo de recepción. Para repetir, anotar distancia, canal, tasa, deck, batería y marco de ensayo, y cerrar los demás clientes antes de empezar. La conexión y el cierre de software se registran por separado de una desconexión provocada o de una reconexión.
 
+### Ensayo de enlace previo a la programación
+
+Propuesta de solo lectura para una futura sesión autorizada de Rev.B1 con los cuatro motores aislados. Mantener el mismo Crazyradio, puerto USB, asignación a VMware, posición física y condiciones de radio previstos para el flasheo. Verificar que Ubuntu ve el dongle y que hay acceso al nodo USB. Confirmar que no habrá suspensión ni reasignación del USB y cerrar otros clientes.
+
+1. Con la aplicación en marcha, usar el driver oficial de radio de cflib y las funciones existentes `Diagnostics.identify()`, `read_stm32_uid()`, `read_supervisor()` y `measure_echo()`. Pedir 30 ecos a la URI confirmada y registrar los RTT individuales, mediana, p95, desviación, pérdidas, errores y cierre. Usar solo esas consultas. La suite física general intenta abrir `liteRes` si lo encuentra y la imagen anterior tiene un fallo conocido en esa ruta. [Diagnóstico existente](../../tools/diagnostics/physical.py) · [Fallo de la primera imagen](#primer-arranque-físico-de-lite-bench-5-de-diciembre-de-2026)
+2. Con confirmación separada para el bootloader frío, aprovechar la lectura completa de la imagen instalada como prueba del enlace que se usará para programar. Registrar duración, número de páginas completas, SHA-256, errores y cierre. Una lectura incompleta, una pérdida observada de ecos, un error USB, una reconexión inesperada o una diferencia de identidad o contenido detienen el procedimiento. La lectura puede ocultar retransmisiones internas de fragmentos. Las medidas describen el enlace en reposo y no acreditan el margen durante el borrado de Flash ni la latencia unidireccional.
+
+No ejecutar consignas, escrituras de parámetros, bloques de recursos ni pruebas de pérdida deliberada en este ensayo. [Procedimiento oficial evaluado](HARDWARE_SAFETY.md#procedimiento-recomendado-con-cfloader)
+
 ### Validación posterior de la imagen Lite en el STM32
 
 1. Confirmar que el firmware instalado y el modelo se identifican y conservar la referencia física con el equipo inmóvil, sin hélices y con el deck documentado. Preparar una copia local de la versión oficial `cf2` a la que se podría volver.

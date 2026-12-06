@@ -158,4 +158,5 @@
 ## Política permanente de programación oficial
 
 - Se retira el cargador personalizado de los procedimientos físicos y se conservan intactos el código y los registros del intento. Se auditaron `cfloader` de `cfclient 2025.12.1` y `cflib 0.1.31`. Seis pruebas con transporte simulado comprobaron las retransmisiones de solicitudes de escritura y sus resultados.
-- Se propone sustituir el cargador por `cfloader` de Bitcraze, con verificaciones externas de identidad y SHA-256, una única invocación autorizada y ninguna recuperación automática. Quedan pendientes de evaluación las limitaciones de retransmisión, continuidad y verificación antes del reinicio si las exige el punto de control. [Política y propuesta](docs/lite/HARDWARE_SAFETY.md#programación-y-recuperación)
+- Se cerró la evaluación de software con siete casos de la CLI y cflib usando dobles. Se documentó la posible repetición de borrados en STM32 0x10 y el código 0 que puede devolver la CLI si falla la solicitud de reinicio.
+- El procedimiento recomendado usa una única invocación autorizada de `cfloader` en frío, el ensayo previo de comunicación, la comprobación de arranque y el SHA-256 de una lectura posterior separada. Quedan pendientes las confirmaciones y autorizaciones de la futura sesión física. [Evaluación y procedimiento](docs/lite/HARDWARE_SAFETY.md#programación-y-recuperación)

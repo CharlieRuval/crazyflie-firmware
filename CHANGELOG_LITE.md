@@ -98,3 +98,4 @@
 ## Política de programación con herramientas oficiales
 
 - Establecido `cfloader` de Bitcraze como primera opción de programación de `stm32-fw`. Auditadas las retransmisiones internas y retirada del uso físico la herramienta personalizada, que se conserva como evidencia. [Política y procedimiento propuesto](docs/lite/HARDWARE_SAFETY.md#programación-y-recuperación)
+- Evaluados los duplicados de escritura en STM32 0x10 y los fallos de la CLI con siete casos simulados. Documentados el ensayo de enlace previo y la lectura de vuelta independiente. [Evaluación](docs/lite/HARDWARE_SAFETY.md#programación-y-recuperación)
